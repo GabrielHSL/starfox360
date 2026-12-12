@@ -23,3 +23,7 @@ Consulte os guias em `docs/` antes de alterar cada subsistema:
 - `docs/01_TOOLCHAIN_XSDSK_CMAKE.md`
 - `docs/02_FOXHOLLOW_SUBSISTEMAS_E_ENDIANNESS.md`
 - `docs/03_MCPS_E_FLUXO_OPENCODE.md`
+
+## Continuidade e Handoff entre Sessões (Obrigatório)
+1. Sempre leia `docs/STATUS.md` antes de iniciar qualquer alteração de código ou build.
+2. Ao concluir uma etapa, resolver um erro de compilação/linker ou antes de encerrar a sessão, atualize `docs/STATUS.md` com o estado atual (o que compila, erro atual e próxima ação) e registre a decisão técnica em `docs/DEVLOG.md`.
