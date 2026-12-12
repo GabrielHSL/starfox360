@@ -1,0 +1,11 @@
+Leia `AGENTS.md` na raiz e os arquivos em `docs/` (`01_TOOLCHAIN_XSDSK_CMAKE.md`, `02_FOXHOLLOW_SUBSISTEMAS_E_ENDIANNESS.md` e `03_MCPS_E_FLUXO_OPENCODE.md`).
+
+Contexto do ambiente:
+- Host: Linux Mint em `/home/gabriel/Documentos/starfox360` contendo `foxhollow-1.0.30` e `Star Fox Adventures (USA) (v1.00).iso`.
+- Toolchain e SDK aberto: `~/xsdk-gcc` (`powerpc-xsdk-elf-gcc` / `g++`) e `~/tools/x360-sdk` (`cmake/xsdk.cmake`, `libxsdk.a`, `src/xsdk.ld`, `include/xsdk/`).
+- Sem emulador no host; validação por compilação (`cmake` + `xsdk_add_xex` gerando `.xex`) e execução/logs no Xbox 360 físico (`game:\*.log`).
+
+Primeira etapa (diagnóstico e plano):
+1. Liste os headers em `~/tools/x360-sdk/include/xsdk/` e verifique se `~/xsdk-gcc/bin/powerpc-xsdk-elf-gcc` e `~/tools/x360-sdk/build/libxsdk.a` já existem.
+2. Mapeie no `foxhollow-1.0.30` (`CMakeLists.txt`, `src/main.c`, `port/include/foxhollow_compat.h`, `port/src/game_endian.c`, `port/src/musyx_output.c`, `port/src/net/`, `extern/aurora/`) os pontos que precisam de tratamento para `XSDK` e `__XSDK__`.
+3. Apresente o diagnóstico e o plano de implementação em marcos antes de editar os arquivos do projeto.

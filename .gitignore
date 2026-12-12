@@ -1,0 +1,35 @@
+# Imagens de disco e assets proprietários (NUNCA versionar)
+*.iso
+*.gcm
+*.rvz
+*.ciso
+*.nkit
+*.gcz
+*.raw
+*.gci
+
+# Builds, binários e executáveis Xbox 360
+build/
+build-*/
+cmake-build-*/
+*.xex
+*.elf
+*.bin
+*.o
+*.a
+*.so
+*.dll
+*.exe
+
+# Logs e caches locais
+*.log
+foxhollow_cache/
+.mcp.json
+
+# IDEs e temporários
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*~
+*.zip
