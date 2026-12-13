@@ -161,7 +161,8 @@
 - `[~]` Heaps em `runtime_stub.c`: até 8 heaps independentes (antes o handle era ignorado e criar um heap clobberava o anterior), `OSFreeToHeap` libera o último bloco, `OSDestroyHeap`/`OSAddToHeap`/`OSCheckHeap`/`OSReferentSize`/`OSAllocFixed` implementados e overflow de tamanho barrado. Sem headers por alocação (o `mmInit` calcula a arena com folga de ~0x1a0 bytes); frees fora de ordem continuam vazando porque o bump allocator não reutiliza buracos.
 - `[ ]` Validar limites/mapas grandes e detectar corrupção/vazamentos no console.
 - `[ ]` Auditar alocações/alinhamento GPU, memória física, tiled layout e endianness para todos os recursos.
-- `[ ]` Validar semáforos, mutexes, queues, threads, alarms, stopwatches e reset/pause.
+- `[~]` Threads OS no XSDK: `OSCreateThread` cria thread real via `xsdk_thread_create` (pool de 8 slots, campos do `OSThread` inicializados, wrapper marca RUNNING/MORIBUND e guarda o retorno em `val`); `OSExitThread` termina via `ExTerminateThread`. Filas de mensagem com `OS_MESSAGE_BLOCK` aguardam com sleep de 1 ms em vez de descartar/retornar vazio, para produtores/consumidores THP reais. Semáforos/mutexes/alarms/stopwatches não são usados pelo jogo (busca sem chamadas) e seguem não implementados.
+- `[ ]` Validar threads/filas no hardware (deadlocks THP, ordem de escalonamento) e completar o restante de OS/time se algum caminho passar a usá-los.
 - `[→]` O backlog original não registra motivo específico para esse grupo ter ficado depois dos marcos de boot/GX; permanece sem validação host/console.
 
 ## Marco 9 — Save e Persistência

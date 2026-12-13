@@ -1,6 +1,10 @@
 #include <dolphin/os.h>
 #include "shim_log.h"
 
+#ifdef __XSDK__
+#include <xsdk/thread.h>
+#endif
+
 void OSInitMessageQueue(OSMessageQueue* mq, OSMessage* msgArray, s32 msgCount) {
     mq->msgArray = msgArray;
     mq->msgCount = msgCount;
@@ -11,10 +15,16 @@ void OSInitMessageQueue(OSMessageQueue* mq, OSMessage* msgArray, s32 msgCount) {
 BOOL OSSendMessage(OSMessageQueue* mq, OSMessage msg, s32 flags) {
     s32 lastIndex;
     if (mq->usedCount >= mq->msgCount) {
+#ifdef __XSDK__
         if (flags & OS_MESSAGE_BLOCK) {
-            FH_STUB_ONCE("OSSendMessage blocking on full queue (single-threaded port; dropping)");
+            while (mq->usedCount >= mq->msgCount) {
+                xsdk_thread_sleep(1);
+            }
+        } else
+#endif
+        {
+            return 0;
         }
-        return 0;
     }
     lastIndex = (mq->firstIndex + mq->usedCount) % mq->msgCount;
     mq->msgArray[lastIndex] = msg;
@@ -24,10 +34,16 @@ BOOL OSSendMessage(OSMessageQueue* mq, OSMessage msg, s32 flags) {
 
 BOOL OSReceiveMessage(OSMessageQueue* mq, OSMessage* msg, s32 flags) {
     if (mq->usedCount == 0) {
+#ifdef __XSDK__
         if (flags & OS_MESSAGE_BLOCK) {
-            FH_STUB_ONCE("OSReceiveMessage blocking on empty queue (single-threaded port; returning empty)");
+            while (mq->usedCount == 0) {
+                xsdk_thread_sleep(1);
+            }
+        } else
+#endif
+        {
+            return 0;
         }
-        return 0;
     }
     if (msg) {
         *msg = mq->msgArray[mq->firstIndex];
