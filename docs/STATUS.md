@@ -2,7 +2,7 @@
 
 - **Última atualização:** 2026-12-13
 - **Marco atual:** Marco 11 (Estabilização no Console) — preparação concluída no host; execução física pendente de hardware.
-- **Próxima ação (Marco 11):** testar a build **alpha-07** (só trocar o `default.xex`) e coletar `game:\default.log` + `game:\frame600.ppm` — foco: se passa do 4º flush e `init-loadloop-*`/`init-complete` aparecem (draw-sync agora completa por retrace); roteiro completo em `docs/04_MARCO11_PREP.md`.
+- **Próxima ação (Marco 11):** testar a build **alpha-08** (só trocar o `default.xex`) e coletar `game:\default.log` + `game:\frame600.ppm` — foco: último `stage ... enter` sem `exit` no loop de loading (hang entre flushes 6+); roteiro completo em `docs/04_MARCO11_PREP.md`.
 - **Ambiente:** Linux Mint; toolchain `~/xsdk-gcc`; SDK `~/tools/x360-sdk`; branch `main`.
 - **Build XSDK:** `cd foxhollow-1.0.30 && cmake -S . -B build-xsdk -DCMAKE_TOOLCHAIN_FILE=$HOME/tools/x360-sdk/cmake/xsdk.cmake && cmake --build build-xsdk`
 - **Validação:** build XSDK e linkcheck whole-archive passam; 0 símbolos indefinidos (`link ok`, ~25 MB ELF, `.xex` gerado).
@@ -67,7 +67,7 @@
 - `[ ]` Boot completo/`init()`/game loop, crashes por fase (DVD/MM/GPU/áudio/PAD/ZLB), teste 30 min, mapas, save/load, streams. **Testes físicos (logs em `Builds/logs/alpha1`, `alpha2`, `raiz`, `alpha3`):** boot passa até `init-mmInit`; alpha-02 trava após ~4 `GXFlush` (`flips`=1, `missed`~36, heartbeats de retrace 600/1200, `init-complete` nunca emitido — espera dentro do `init()`); alpha-03 tela preta (shaders não bindados sem o demo). alpha-04 corrige bind no submit + log único. Preparação/inventário GX: `docs/04_MARCO11_PREP.md`; refs cruzadas em `refs/` (dusklight: TITLE_ID próprio, threads no hw1, captura PPM; Luigi's: sms_gx completo) — gaps no DEVLOG.
 
 ## Marco 12 — Otimização e Release `[~]`
-- `[x]` Scripts de extração/empacotamento/validação; build XEX reproduzível no host. Builds alpha numeradas no nome do zip; atual = **alpha-07**: `Builds/alpha-test/` (`default.xex` md5 `8dee8c5d…`, arena 128 MiB, TITLE_ID `0x53464158` "SFAX" + `sys/`+`files/` 3410+`saves/`+`foxhollow.cfg`+`README_ALPHA.txt`) e `Builds/starfox360-alpha07.zip` (525 MB, md5 `96a907f8…`); histórico: 01 `c5737972…`, 02 `493126d0…`, 03 `54b73438…`, 04 `65e06baf…`, 05 `155de541…`, 06 `354da586…`. Não é release final (pende Marco 11).
+- `[x]` Scripts de extração/empacotamento/validação; build XEX reproduzível no host. Builds alpha numeradas no nome do zip; atual = **alpha-08**: `Builds/alpha-test/` (`default.xex` 8,1 MB md5 `c6d5e0e6…`, arena 128 MiB dinâmica via malloc, TITLE_ID `0x53464158` "SFAX" + `sys/`+`files/` 3410+`saves/`+`foxhollow.cfg`+`README_ALPHA.txt`) e `Builds/starfox360-alpha08.zip` (525 MB, md5 `5f404be3…`); histórico: 01 `c5737972…`, 02 `493126d0…`, 03 `54b73438…`, 04 `65e06baf…`, 05 `155de541…`, 06 `354da586…`, 07 `96a907f8…`. Não é release final (pende Marco 11).
 - `[ ]` Perfil/otimização no console; release final documentada.
 - `[→]` Não distribuir assets proprietários; sem GOD/CON/PIRS no SDK atual (pasta lançável por Aurora/FSD).
 
