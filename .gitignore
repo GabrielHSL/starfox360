@@ -10,6 +10,7 @@
 
 # Builds, binários e executáveis Xbox 360
 build/
+/tools/
 build-*/
 cmake-build-*/
 *.xex
