@@ -672,13 +672,22 @@ int audioInit(void) {
     if (!gAudioMusicGroupReady && (gAudioCompletedLoadFlags & AUDIO_LOAD_M_POOL) &&
         (gAudioCompletedLoadFlags & AUDIO_LOAD_M_PROJECT) && (gAudioCompletedLoadFlags & AUDIO_LOAD_M_POOL) &&
         (gAudioCompletedLoadFlags & AUDIO_LOAD_M_SAMPLE_DIR) && (gAudioCompletedLoadFlags & AUDIO_LOAD_M_SAMPLE_BUF)) {
+#ifdef __XSDK__
+        fhGameBootDiag("audio-pushM-pre");
+#endif
         sndPushGroup(gAudioStarfoxMProjectDataHandle, 0, gAudioStarfoxMSampleBufferHandle,
                      gAudioStarfoxMSampleDirectoryHandle, gAudioStarfoxMPoolDataHandle);
+#ifdef __XSDK__
+        fhGameBootDiag("audio-pushM-post");
+#endif
         delay = mmSetFreeDelay(0);
         mm_free(gAudioStarfoxMSampleBufferHandle);
         mmSetFreeDelay(delay);
         gAudioMusicGroupReady = 1;
         testAndSet_onlyUseHeap3(1);
+#ifdef __XSDK__
+        fhGameBootDiag("audio-loadS-pre");
+#endif
         gAudioPendingLoadFlags |= AUDIO_LOAD_S_POOL;
         gAudioStarfoxSPoolDataHandle = loadFileByPathAsync("/audio/starfoxs.poo", NULL, 0, poolDataSLoadedCallback);
         gAudioPendingLoadFlags |= AUDIO_LOAD_S_PROJECT;
@@ -691,6 +700,9 @@ int audioInit(void) {
         gAudioPendingLoadFlags |= AUDIO_LOAD_S_SAMPLE_BUF;
         gAudioStarfoxSSampleBufferHandle =
             loadFileByPathAsync("/audio/starfoxs.sam", NULL, 0, sampleBufferSLoadedCallback);
+#ifdef __XSDK__
+        fhGameBootDiag("audio-loadS-post");
+#endif
         if (gAudioStarfoxSPoolDataHandle == NULL || gAudioStarfoxSProjectDataHandle == NULL ||
             gAudioStarfoxSSampleDirectoryHandle == NULL || gAudioStarfoxSSampleBufferHandle == NULL) {
             return 0xff;
@@ -699,6 +711,9 @@ int audioInit(void) {
     if (!gAudioSfxGroupsReady && (gAudioCompletedLoadFlags & AUDIO_LOAD_S_POOL) &&
         (gAudioCompletedLoadFlags & AUDIO_LOAD_S_PROJECT) && (gAudioCompletedLoadFlags & AUDIO_LOAD_S_POOL) &&
         (gAudioCompletedLoadFlags & AUDIO_LOAD_S_SAMPLE_DIR) && (gAudioCompletedLoadFlags & AUDIO_LOAD_S_SAMPLE_BUF)) {
+#ifdef __XSDK__
+        fhGameBootDiag("audio-pushS-pre");
+#endif
         for (group = 1; group <= 0x37; group++) {
             if (sndPushGroup(gAudioStarfoxSProjectDataHandle, group, gAudioStarfoxSSampleBufferHandle,
                              gAudioStarfoxSSampleDirectoryHandle, gAudioStarfoxSPoolDataHandle) == 0) {
@@ -708,10 +723,19 @@ int audioInit(void) {
         delay = mmSetFreeDelay(0);
         mm_free(gAudioStarfoxSSampleBufferHandle);
         mmSetFreeDelay(delay);
+#ifdef __XSDK__
+        fhGameBootDiag("audio-pushS-post");
+#endif
         gAudioSfxGroupsReady = 1;
     }
     if (!gAudioReady && gAudioMusicGroupReady && gAudioSfxGroupsReady) {
+#ifdef __XSDK__
+        fhGameBootDiag("audio-midiwad-pre");
+#endif
         gAudioReady = musicInitMidiWad();
+#ifdef __XSDK__
+        fhGameBootDiag("audio-midiwad-post");
+#endif
     }
     if (gAudioReady && gAudioMusicGroupReady && gAudioSfxGroupsReady &&
 
