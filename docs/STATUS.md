@@ -141,7 +141,8 @@
 ### Pendentes ou adiadas
 - `[ ]` Validar música, efeitos e streams reais, underruns e estabilidade no Xbox.
 - `[~]` Preparação AI em `runtime_stub.c`: estado de play/volume/taxa DSP e DMA (addr/len/enable/callback com retorno do anterior) passaram a ser armazenados; getters adicionados. `fhAIGetDMAStartAddr` retorna o último `AIInitDMA` (fonte de mix do THP). `fhAIPrepareStream` valida como o host (length>0, múltiplo de 32) e retorna 1 com log — antes retornava 0 sempre, abortando qualquer stream `.adp` no jogo.
-- `[ ]` Decode ADP/DSP e envio ao XAudio continuam pendentes: stream preparado fica silencioso até a implementação do decoder/mixer (Marco 7 principal).
+- `[x]` Decode ADP/DSP no XSDK: `fhAIPrepareStream` carrega o stream inteiro (`malloc` + `DVDReadPrio`) e o mixer no callback XAudio decodifica blocos de 32 B/28 frames (mesmo algoritmo do shim host), soma em FL/FR com volume AI e clamp. Equivalência com o decoder host provada em 20.000 comparações; `.adp` real (`vfp709.adp`) decodifica com pico/RMS audíveis.
+- `[ ]` Validar música/streaming, fade por volume, underruns e sincronização no Xbox; diferença 48043→48000 Hz é ignorada (0,09% de pitch).
 - `[→]` A saída atual usa o renderer PC do MusyX diretamente no callback XAudio, em formato 48 kHz/6 canais esperado pelo XAudio, em vez do PCM stereo 32 kHz previsto inicialmente. Reavaliar AI DMA se algum caminho do jogo depender dele.
 
 ## Marco 8 — Memória e Arquitetura

@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <dolphin/os.h>
@@ -41,6 +42,8 @@ static uint32_t sMusyxDriver;
 static s16 sMusyxPcm[FH_XAUDIO_CHANNELS * FH_XAUDIO_FRAME_SAMPLES];
 static float *sMusyxFrame;
 
+static void fhAIStreamMix(float* frame);
+
 static void fhMusyxEnter(void) { RtlEnterCriticalSection(&sMusyxLock); }
 static void fhMusyxLeave(void) { RtlLeaveCriticalSection(&sMusyxLock); }
 
@@ -61,6 +64,7 @@ static void fhMusyxRenderFrame(const uint32_t *context) {
   } else {
     memset(sMusyxFrame, 0, FH_XAUDIO_CHANNELS * FH_XAUDIO_FRAME_SAMPLES * sizeof(float));
   }
+  fhAIStreamMix(sMusyxFrame);
   (void)XAudioSubmitRenderDriverFrame(driver, sMusyxFrame);
 }
 
@@ -184,6 +188,101 @@ BOOL AIGetDMAEnableFlag(void) { return sAIDmaEnabled ? TRUE : FALSE; }
 u32 AIGetDMAStartAddr(void) { return (u32)sAIDmaStartAddr; }
 u32 AIGetDMALength(void) { return sAIDmaLength; }
 u32 AIGetDMABytesLeft(void) { return sAIDmaEnabled ? sAIDmaLength : 0; }
+
+static u8* sAIStreamData;
+static u32 sAIStreamLength;
+static u32 sAIStreamOffset;
+static s32 sAIStreamHistLeft1;
+static s32 sAIStreamHistLeft2;
+static s32 sAIStreamHistRight1;
+static s32 sAIStreamHistRight2;
+static s16 sAIStreamBlockPcm[28 * 2];
+static u32 sAIStreamBlockPos = 28;
+static u32 sAIStreamSampleCount;
+static u32 sAIStreamTrigger;
+static AISCallback sAIStreamCallback;
+
+AISCallback AIRegisterStreamCallback(AISCallback callback) {
+  AISCallback previous = sAIStreamCallback;
+  sAIStreamCallback = callback;
+  return previous;
+}
+void AISetStreamTrigger(u32 trigger) { sAIStreamTrigger = trigger; }
+u32 AIGetStreamTrigger(void) { return sAIStreamTrigger; }
+u32 AIGetStreamSampleCount(void) { return sAIStreamSampleCount; }
+
+static s16 fhAIDecodeSample(s32 bits, s32 predictorScale, s32* hist1, s32* hist2) {
+  s32 hist;
+  s32 sample;
+  switch (predictorScale >> 4) {
+  case 1:
+    hist = *hist1 * 0x3c;
+    break;
+  case 2:
+    hist = (*hist1 * 0x73) - (*hist2 * 0x34);
+    break;
+  case 3:
+    hist = (*hist1 * 0x62) - (*hist2 * 0x37);
+    break;
+  default:
+    hist = 0;
+    break;
+  }
+  hist += 0x20;
+  hist >>= 6;
+  if (hist > 0x1fffff) hist = 0x1fffff;
+  if (hist < -0x200000) hist = -0x200000;
+  sample = (((s16)(bits << 12) >> (predictorScale & 0xf)) << 6) + hist;
+  *hist2 = *hist1;
+  *hist1 = sample;
+  sample >>= 6;
+  if (sample > 0x7fff) sample = 0x7fff;
+  if (sample < -0x8000) sample = -0x8000;
+  return (s16)sample;
+}
+
+static void fhAIStreamMix(float* frame) {
+  u32 produced = 0;
+  if (sAIStreamData == NULL || sAIStreamPlayState != AI_STREAM_START) {
+    return;
+  }
+  while (produced < FH_XAUDIO_FRAME_SAMPLES) {
+    float* leftOut;
+    float* rightOut;
+    float leftMixed;
+    float rightMixed;
+    if (sAIStreamBlockPos >= 28) {
+      const u8* block;
+      if (sAIStreamOffset + 32 > sAIStreamLength) {
+        sAIStreamPlayState = AI_STREAM_STOP;
+        return;
+      }
+      block = sAIStreamData + sAIStreamOffset;
+      for (u32 i = 0; i < 28; i++) {
+        const u8 sample = block[i + 4];
+        sAIStreamBlockPcm[i * 2] = fhAIDecodeSample(sample & 0xf, block[0], &sAIStreamHistLeft1,
+                                                    &sAIStreamHistLeft2);
+        sAIStreamBlockPcm[i * 2 + 1] = fhAIDecodeSample(sample >> 4, block[1], &sAIStreamHistRight1,
+                                                        &sAIStreamHistRight2);
+      }
+      sAIStreamOffset += 32;
+      sAIStreamSampleCount += 28;
+      sAIStreamBlockPos = 0;
+      if (sAIStreamCallback != NULL && sAIStreamTrigger != 0 &&
+          sAIStreamSampleCount >= sAIStreamTrigger) {
+        sAIStreamCallback(sAIStreamSampleCount);
+      }
+    }
+    leftOut = &frame[produced];
+    rightOut = &frame[FH_XAUDIO_FRAME_SAMPLES + produced];
+    leftMixed = *leftOut + (float)(sAIStreamBlockPcm[sAIStreamBlockPos * 2] * (s32)sAIStreamVolLeft / 255) / 32768.0f;
+    rightMixed = *rightOut + (float)(sAIStreamBlockPcm[sAIStreamBlockPos * 2 + 1] * (s32)sAIStreamVolRight / 255) / 32768.0f;
+    *leftOut = leftMixed > 1.0f ? 1.0f : leftMixed < -1.0f ? -1.0f : leftMixed;
+    *rightOut = rightMixed > 1.0f ? 1.0f : rightMixed < -1.0f ? -1.0f : rightMixed;
+    sAIStreamBlockPos++;
+    produced++;
+  }
+}
 u32 ARInit(u32* stack_index_addr, u32 num_entries) { return 0; }
 void ARQInit(void) {}
 void ARQPostRequest(ARQRequest* task, u32 owner, u32 type, u32 priority, uintptr_t source, uintptr_t dest, u32 length,
@@ -433,10 +532,34 @@ s32 CARDWrite(const CARDFileInfo* fileInfo, const void* addr, s32 length, s32 of
 uintptr_t fhAIGetDMAStartAddr(void) { return sAIDmaStartAddr; }
 int fhAIPrepareStream(void* fileInfoPtr) {
   DVDFileInfo* fileInfo = (DVDFileInfo*)fileInfoPtr;
+  u8* data;
+  s32 bytesRead;
   if (fileInfo == NULL || fileInfo->length == 0 || (fileInfo->length & 31u) != 0) {
     return 0;
   }
-  xsdk_log_write("audio: ADP stream prepared len=%u (decode pending Marco 7)", (unsigned)fileInfo->length);
+  data = (u8*)malloc(fileInfo->length);
+  if (data == NULL) {
+    xsdk_log_write("audio: ADP stream allocation failed len=%u", (unsigned)fileInfo->length);
+    return 0;
+  }
+  bytesRead = DVDReadPrio(fileInfo, data, (s32)fileInfo->length, 0, 2);
+  if (bytesRead != (s32)fileInfo->length) {
+    xsdk_log_write("audio: ADP stream read failed %d/%u bytes", (int)bytesRead, (unsigned)fileInfo->length);
+    free(data);
+    return 0;
+  }
+  free(sAIStreamData);
+  sAIStreamData = data;
+  sAIStreamLength = fileInfo->length;
+  sAIStreamOffset = 0;
+  sAIStreamSampleCount = 0;
+  sAIStreamHistLeft1 = 0;
+  sAIStreamHistLeft2 = 0;
+  sAIStreamHistRight1 = 0;
+  sAIStreamHistRight2 = 0;
+  sAIStreamBlockPos = 28;
+  sAIStreamPlayState = AI_STREAM_STOP;
+  xsdk_log_write("audio: ADP stream prepared len=%u", (unsigned)fileInfo->length);
   return 1;
 }
 void fhControlsInit(void) {}
