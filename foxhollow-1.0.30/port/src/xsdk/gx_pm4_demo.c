@@ -99,18 +99,25 @@ void fhGXPM4DemoSetTextureMode(int textureMode) {
   }
 }
 
-void fhGXPM4DemoDraw(uint32_t address) {
+void fhGXPM4DemoBind(int textureMode) {
   if (!sLoaded) {
     return;
   }
-  xsdk_gpu_set_target(FH_PM4_WIDTH, FH_PM4_HEIGHT);
-  if (fhGXTextureActive()) {
+  if (textureMode) {
     fhGXPM4DemoSetTextureMode(1);
     xsdk_gpu_set_shaders(&sTextureVertex, &sTexturePixel);
   } else {
     fhGXPM4DemoSetTextureMode(0);
     xsdk_gpu_set_shaders(&sVertex, &sPixel);
   }
+}
+
+void fhGXPM4DemoDraw(uint32_t address) {
+  if (!sLoaded) {
+    return;
+  }
+  xsdk_gpu_set_target(FH_PM4_WIDTH, FH_PM4_HEIGHT);
+  fhGXPM4DemoBind(fhGXTextureActive() ? 1 : 0);
   xsdk_gpu_set_vertices(0, xsdk_gpu_address(sVertices), sizeof(sTriangle));
   xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, 3);
   xsdk_gpu_resolve(address, FH_PM4_WIDTH, FH_PM4_HEIGHT, 0xFF202020u);

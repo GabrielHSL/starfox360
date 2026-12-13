@@ -11,6 +11,7 @@ int fhGXPM4DemoInit(void);
 void fhGXPM4DemoDraw(uint32_t address);
 void fhGXPM4DemoClose(void);
 void fhGXPM4DemoSetTextureMode(int textureMode);
+void fhGXPM4DemoBind(int textureMode);
 
 #ifdef __cplusplus
 }

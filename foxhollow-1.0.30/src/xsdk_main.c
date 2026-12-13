@@ -103,7 +103,6 @@ int main(int argc, char** argv) {
   uint32_t width = 0;
   uint32_t height = 0;
 
-  (void)xsdk_log_open();
   xsdk_log_write("bringup: log at %s", xsdk_log_path() != NULL ? xsdk_log_path() : "(none)");
   xsdk_log_write("bringup: Foxhollow %s on XSDK", FOXHOLLOW_VERSION);
   xsdk_log_write("bringup: built %s %s", __DATE__, __TIME__);

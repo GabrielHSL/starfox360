@@ -8,6 +8,7 @@
 #include "xsdk_gx_capture.h"
 #include "xsdk_gx_attributes.h"
 #include "xsdk_gx_texture.h"
+#include "xsdk_gx_pm4_demo.h"
 
 #define FH_GX_STREAM_MAX_VERTICES 65536
 #define FH_GX_STREAM_STRIDE 32
@@ -67,6 +68,7 @@ void fhGXVertexStreamSet(u32 primitiveType, u32 vertexCount) {
     return;
   }
   address = xsdk_gpu_address(sStream);
+  fhGXPM4DemoBind(fhGXTextureActive() ? 1 : 0);
   xsdk_gpu_set_vertices(0, address, sStreamVertexCount * FH_GX_STREAM_STRIDE);
   xsdk_gpu_draw(primitiveType, vertexCount);
 }
