@@ -56,6 +56,7 @@
 - **Link completo (whole-archive) OK:** `./foxhollow-1.0.30/tools/xsdk_linkcheck.sh` → `build-xsdk/linkcheck` (~25 MB ELF), **0 símbolos indefinidos**.
   - Cobre `libgame.a` inteira + `foxhollow_port` + `musyx` + `libxsdk.a` + libstdc++/libc/libm/libgcc.
 - **DVD/ISO:** teste de host passou em todos os 5 arquivos e no roundtrip de path; `.xex` inclui `DVDInit`/`DVDOpen`/`DVDReadPrio`, o probe e o link completo de `gameMain`.
+- **Formato final definido:** a ISO não deve ser usada no console. O build de release extrairá o FST da ISO no host e produzirá uma pasta lançável pela dashboard contendo `default.xex`, `sys/`, `files/` e `saves/`.
 
 ## Limitações conhecidas
 
@@ -65,12 +66,14 @@
 - `src/xsdk_main.c` integrado: executa probe de disco e de DVD, registra argc/argv e chama `gameMain(argc, argv)` quando a ISO está presente (ou pode ser bypassado via `game:\\foxhollow_probe.txt`).
 - Bootstrap gráfico XSDK: `xsdk_gpu_open()` antes da apresentação e `xsdk_present_open(XSDK_DISPLAY_720P, 2, 1, ...)`; apresentação/GPU são fechadas em todos os caminhos de saída.
 - O executável completo (`build-xsdk/foxhollow.xex`, ~73.9 MB) linka `libgame.a`, `foxhollow_port`, `musyx` e `libxsdk.a` (linkcheck com 0 símbolos indefinidos).
-- O probe de DVD depende da ISO estar em `game:\` (ou caminho configurado); não há verificação de partição múltipla.
+- O probe de DVD atual ainda lê a ISO no host/console, mas esta etapa será substituída pelo runtime de arquivos extraídos (`dvd_fs.c`) no formato final de release.
+- GOD/CON/PIRS não são gerados pelo SDK atual; a entrega inicial será uma pasta com `default.xex` lançável por Aurora/FSD.
 
 ## Próxima ação imediata (Marco 3)
 
-1. Estabilizar a inicialização do jogo dentro de `gameMain` e acompanhar logs no console físico (`game:\\xsdk_test.log` / `game:\\foxhollow.log`).
-2. Portar GX para `xsdk/gpu.h` (PM4): começar por vertex/tev/estado e um present simples (`xsdk/display.h`/`present.h`).
-3. Conectar `port/src/musyx_output.c` a `XAudioRegisterRenderDriverClient`/`XAudioSubmitRenderDriverFrame`.
-4. Ligar PAD ao input do SDK e VI à apresentação; medir desempenho no console físico (`game:\foxhollow.log`).
-5. Portar/embutir zlib para `zlbDecompress` (assets `.zlb`).
+1. Extrair os arquivos da ISO no host e criar `dvd_fs.c` para ler `sys/` e `files/` sem ISO no Xbox.
+2. Gerar uma pasta final com `default.xex`, `sys/`, `files/` e `saves/`.
+3. Portar GX para `xsdk/gpu.h` (PM4): começar por vertex/tev/estado e um present simples (`xsdk/display.h`/`present.h`).
+4. Conectar `port/src/musyx_output.c` a `XAudioRegisterRenderDriverClient`/`XAudioSubmitRenderDriverFrame`.
+5. Ligar PAD ao input do SDK e VI à apresentação; medir desempenho no console físico (`game:\foxhollow.log`).
+6. Portar/embutir zlib para `zlbDecompress` (assets `.zlb`).
