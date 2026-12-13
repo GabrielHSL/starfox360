@@ -53,6 +53,20 @@ if (XSDK)
     set(MUSYX_ENABLE_DEBUGGER OFF CACHE BOOL "" FORCE)
     add_subdirectory(extern/musyx EXCLUDE_FROM_ALL)
 
+    add_library(foxhollow_xsdk_thp OBJECT
+            extern/aurora/lib/dolphin/thp/THPAudio.cpp
+            extern/aurora/lib/dolphin/thp/THPDec.cpp)
+    set(FOXHOLLOW_XSDK_THP_COMPAT_DIR "${CMAKE_CURRENT_BINARY_DIR}/foxhollow_xsdk_thp_compat")
+    file(MAKE_DIRECTORY "${FOXHOLLOW_XSDK_THP_COMPAT_DIR}/fmt")
+    file(WRITE "${FOXHOLLOW_XSDK_THP_COMPAT_DIR}/fmt/base.h"
+            "#pragma once\n#include <string_view>\nnamespace fmt { template <typename... T> using format_string = const char*; struct format_context { using iterator = char*; }; template <typename T> struct formatter {}; }\n")
+    file(WRITE "${FOXHOLLOW_XSDK_THP_COMPAT_DIR}/fmt/format.h"
+            "#pragma once\n#include <string>\n#include <utility>\nnamespace fmt { template <typename... T> std::string format(const char*, T&&...) { return {}; } }\n")
+    target_include_directories(foxhollow_xsdk_thp BEFORE PUBLIC
+            "${FOXHOLLOW_XSDK_THP_COMPAT_DIR}" extern/aurora/include)
+    target_compile_definitions(foxhollow_xsdk_thp PUBLIC AURORA TARGET_PC)
+    target_compile_options(foxhollow_xsdk_thp PRIVATE ${FOXHOLLOW_CXX_DIALECT_FLAGS} ${FOXHOLLOW_NO_WARN_FLAGS})
+
     set(FOXHOLLOW_XSDK_PORT_SOURCES
             port/src/aram_shim.c
             port/src/cache_shim.c
@@ -89,7 +103,10 @@ if (XSDK)
             extern/aurora/lib/dolphin/mtx/mtxvec.c
             extern/aurora/lib/dolphin/mtx/quat.c
             extern/aurora/lib/dolphin/mtx/vec.c)
+    set_source_files_properties(port/src/xsdk/runtime_stub.c PROPERTIES COMPILE_DEFINITIONS
+            "THPAudioDecode=fhTHPAudioDecodeStub;THPInit=fhTHPInitStub;THPVideoDecode=fhTHPVideoDecodeStub")
     add_library(foxhollow_port STATIC ${FOXHOLLOW_XSDK_PORT_SOURCES})
+    target_sources(foxhollow_port PRIVATE $<TARGET_OBJECTS:foxhollow_xsdk_thp>)
     target_include_directories(foxhollow_port PUBLIC
             port/include
             port/src
@@ -118,7 +135,7 @@ if (XSDK)
     target_compile_options(game PRIVATE
             ${FOXHOLLOW_C_DIALECT_FLAGS} ${FOXHOLLOW_NO_WARN_FLAGS} ${FOXHOLLOW_FORCE_INCLUDE_FLAGS})
 
-    add_executable(foxhollow src/xsdk_main.c)
+    add_executable(foxhollow src/xsdk_main.c $<TARGET_OBJECTS:foxhollow_xsdk_thp>)
     target_include_directories(foxhollow PRIVATE port/include extern/aurora/include)
     target_compile_definitions(foxhollow PRIVATE FOXHOLLOW_VERSION="${PROJECT_VERSION}")
     target_link_libraries(foxhollow PRIVATE foxhollow_port game)
