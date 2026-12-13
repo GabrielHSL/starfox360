@@ -56,6 +56,7 @@
 - **Link completo (whole-archive) OK:** `./foxhollow-1.0.30/tools/xsdk_linkcheck.sh` → `build-xsdk/linkcheck` (~25 MB ELF), **0 símbolos indefinidos**.
   - Cobre `libgame.a` inteira + `foxhollow_port` + `musyx` + `libxsdk.a` + libstdc++/libc/libm/libgcc.
 - **DVD/ISO:** teste de host passou em todos os 5 arquivos e no roundtrip de path; `.xex` inclui `DVDInit`/`DVDOpen`/`DVDReadPrio`, o probe e o link completo de `gameMain`.
+- **Diagnóstico de boot:** `fhGameBootDiag` registra no log XSDK `gameMain-enter`, retorno de `init()` e marcos após `OSInit`, `DVDInit`, `VIInit`, `PADInit`, `mmInit` e `init-complete`.
 - `port/src/xsdk/dvd_fs.c` implementa o backend final por arquivos extraídos: resolve caminhos case-insensitivamente em `files/`, lê por `fseek/fread`, mantém a API DVD e callbacks positivos.
 - **Formato final definido:** a ISO não deve ser usada no console. O build de release extrairá o FST da ISO no host e produzirá uma pasta lançável pela dashboard contendo `default.xex`, `sys/`, `files/` e `saves/`.
 - **Extração/pacote implementados:** `tools/extract_gcn_iso.py` extrai 3410 arquivos GSAE01 em uma árvore `sys/`/`files/`/`saves/`; `tools/package_xbox360.py` gera `default.xex` nessa pasta; `tools/validate_xbox360_release.py` valida os arquivos críticos.

@@ -97,6 +97,7 @@ void fhSwapObjDef(void* def);
 void fhSwapRomListSection(void* buf, unsigned int size);
 void fhSwapSaveGameSlot(void* data);
 void fhSwapSaveData(void* data);
+void fhGameBootDiag(const char* phase);
 int fhTabIs16Bit(const char* name);
 int fhConfigRevision(void);
 unsigned int sfaRand(void);

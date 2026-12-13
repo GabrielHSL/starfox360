@@ -801,9 +801,21 @@ void init(void)
     filesDone = 0;
     once = 0;
     OSInit();
+#ifdef __XSDK__
+    fhGameBootDiag("init-OSInit");
+#endif
     DVDInit();
+#ifdef __XSDK__
+    fhGameBootDiag("init-DVDInit");
+#endif
     VIInit();
+#ifdef __XSDK__
+    fhGameBootDiag("init-VIInit");
+#endif
     PADInit();
+#ifdef __XSDK__
+    fhGameBootDiag("init-PADInit");
+#endif
     LCEnable();
     OSInitFastCast();
     gRenderModeObj = &GXNtsc480IntDf;
@@ -821,6 +833,9 @@ void init(void)
     setDisplayCopyFilter();
     initLoadingScreenTextures();
     mmInit();
+#ifdef __XSDK__
+    fhGameBootDiag("init-mmInit");
+#endif
     testAndSet_onlyUseHeap3(1);
     gxDisableGpuHangRecovery();
     testAndSet_onlyUseHeap3(0);
@@ -993,13 +1008,22 @@ void init(void)
     initViewport();
     tvInit();
     OSReport(sMainFinishedInitMessage);
+#ifdef __XSDK__
+    fhGameBootDiag("init-complete");
+#endif
 }
 
 int gameMain(int argc, char** argv)
 {
+#ifdef __XSDK__
+    fhGameBootDiag("gameMain-enter");
+#endif
     gameState = GAME_STATE_BOOTING;
     gGameLoopInitComplete = 0;
     init();
+#ifdef __XSDK__
+    fhGameBootDiag("gameMain-init-return");
+#endif
     gGameLoopInitComplete = 1;
     gameState = GAME_STATE_RUNNING;
     do
