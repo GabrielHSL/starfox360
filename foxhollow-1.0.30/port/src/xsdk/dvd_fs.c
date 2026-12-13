@@ -76,6 +76,18 @@ static int fh_resolve_component(const char* dir, const char* component, char* ou
   struct dirent* entry;
   size_t length;
   char* candidate;
+  struct stat info;
+
+  candidate = fh_join(dir, component);
+  if (candidate != NULL) {
+    length = strlen(candidate);
+    if (length + 1 <= capacity && stat(candidate, &info) == 0) {
+      memcpy(out, candidate, length + 1);
+      free(candidate);
+      return 1;
+    }
+    free(candidate);
+  }
 
   handle = opendir(dir);
   if (handle == NULL) {
@@ -140,12 +152,14 @@ static int fh_try_root(const char* root) {
 }
 
 static int fh_find_roots(void) {
+#ifndef __XSDK__
   const char* env = getenv("FOXHOLLOW_DATA");
   if (env != NULL && env[0] != '\0') {
     if (fh_try_root(env)) {
       return 1;
     }
   }
+#endif
 
 #ifdef FH_DVD_HOST_TEST
   if (fh_try_root("/tmp/opencode/starfox360_extract")) {
