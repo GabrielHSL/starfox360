@@ -1,7 +1,11 @@
 # Marco 11 — Preparação (teste físico no Xbox 360)
 
 Pré-condição: pacote com `default.xex`, `sys/`, `files/`, `saves/` validado no host
-(`tools/validate_xbox360_release.py`). Logs do console em `game:\*.log`.
+(`tools/validate_xbox360_release.py`). Log do título em `game:\default.log`
+(nome deriva do XEX; `xsdk_log_open()` é chamado no entrypoint — sem ele o log
+se perde). Heartbeat `vi: retrace N heartbeat` a cada 600 retraces localiza
+a última fase viva antes de um hang. Botão-guia (Xbox) em qualquer controle
+durante `VIWaitForRetrace` encerra o título (`ExTerminateThread`).
 
 ## 1. Ordem de boot esperada (diagnóstico por fases em `game_boot_diag.c`)
 
