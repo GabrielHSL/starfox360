@@ -35,6 +35,9 @@ void fhGXCaptureBegin(GXPrimitive primitive, GXVtxFmt vtxfmt, u16 nverts) {
 }
 
 void fhGXCapturePosition(f32 x, f32 y, f32 z) {
+  if (sHasPosition && sVertexCount < FH_GX_CAPTURE_VERTICES) {
+    sVertices[sVertexCount++] = sCurrent;
+  }
   sCurrent.x = x;
   sCurrent.y = y;
   sCurrent.z = z;
@@ -68,6 +71,10 @@ void fhGXCaptureVertex(void) {
 }
 
 void fhGXCaptureEnd(void) {
+  if (sHasPosition && sVertexCount < FH_GX_CAPTURE_VERTICES) {
+    sVertices[sVertexCount++] = sCurrent;
+    sHasPosition = 0;
+  }
   if (sNVerts == 0) {
     sNVerts = sVertexCount;
   }
@@ -82,6 +89,30 @@ void fhGXCaptureStats(void) {
 
 u32 fhGXCaptureVertexCount(void) {
   return sVertexCount;
+}
+
+const void* fhGXCaptureVertexData(void) {
+  return sVertices;
+}
+
+void fhGXCaptureGetVertex(u32 index, float position[4], float color[4], float uv[2]) {
+  if (index >= sVertexCount) {
+    return;
+  }
+  position[0] = sVertices[index].x;
+  position[1] = sVertices[index].y;
+  position[2] = sVertices[index].z;
+  position[3] = 1.0f;
+  color[0] = sVertices[index].r / 255.0f;
+  color[1] = sVertices[index].g / 255.0f;
+  color[2] = sVertices[index].b / 255.0f;
+  color[3] = sVertices[index].a / 255.0f;
+  uv[0] = sVertices[index].s;
+  uv[1] = sVertices[index].t;
+}
+
+u32 fhGXCapturePrimitive(void) {
+  return (u32)sPrimitive;
 }
 
 u32 fhGXCaptureVtxFmt(void) {

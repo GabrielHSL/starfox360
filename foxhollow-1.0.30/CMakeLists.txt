@@ -76,6 +76,9 @@ if (XSDK)
             port/src/xsdk/gx_matrix.c
             port/src/xsdk/gx_attributes.c
             port/src/xsdk/gx_vertex_stream.c
+            port/src/xsdk/gx_texture.c
+            port/src/xsdk/gx_tev.c
+            port/src/xsdk/gx_draw.c
             port/src/xsdk/gx_pm4_demo.c
             port/src/xsdk/dvd_fs.c
             port/src/xsdk/game_boot_diag.c

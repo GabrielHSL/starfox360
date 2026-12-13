@@ -91,6 +91,7 @@
 - **GX matrix capture:** criado `port/src/xsdk/gx_matrix.c` para guardar até 16 matrizes de posição, a matriz current e projection, aplicando grupos of constants em `GXFlush`; shaders PM4 ainda não estão carregados.
 - **GX vertex attributes:** criado `port/src/xsdk/gx_attributes.c` para capturar `GXSetVtxDesc`, `GXSetVtxAttrFmt` e `GXSetArray`; o bridge registra direct/indexed attributes por format e passa no build/linkcheck.
 - **GX PM4 test draw:** criado `port/src/xsdk/gx_pm4_demo.c` carregando os shaders oficiais de triângulo do SDK, layout position/color, buffer GPU e `xsdk_gpu_draw`, resolvendo o frame no back buffer. Esta é uma prova de pipeline, não o render completo GX; build/linkcheck passam.
+- **Marco 4 parcial:** vertex stream, primitive mapping, texture upload básico, CMPR/I formats and TEV state capture added; arrays-to-stream real and full TEV pixel shader synthesis remain before hardware test.
 - **GX vertex stream:** criado `port/src/xsdk/gx_vertex_stream.c` para alocar vertex buffers no GPU, copiar dados, sincronizar caches e configurar `xsdk_gpu_set_vertices`/`xsdk_gpu_draw`; integrado ao shutdown do título.
 - **Marco 4 iniciado:** GX/PM4 real, vertex streams, draws de primitivas, TEV/textures e apresentação integrada ao jogo.
 - **Marco 3 concluído em nível técnico:** entrypoint chama `gameMain`, bootstrap GPU/apresentação ocorre antes do jogo, DVD usa arquivos extraídos, boot phases são logadas, linkcheck tem 0 indefinidos e a pasta de release é validada. Execução física no console não foi realizada nesta etapa.

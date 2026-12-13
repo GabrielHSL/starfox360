@@ -18,6 +18,9 @@ void fhGXCaptureEnd(void);
 void fhGXCaptureStats(void);
 u32 fhGXCaptureVertexCount(void);
 u32 fhGXCaptureVtxFmt(void);
+u32 fhGXCapturePrimitive(void);
+const void* fhGXCaptureVertexData(void);
+void fhGXCaptureGetVertex(u32 index, float position[4], float color[4], float uv[2]);
 
 #ifdef __cplusplus
 }

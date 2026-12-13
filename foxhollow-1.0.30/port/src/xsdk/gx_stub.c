@@ -5,9 +5,13 @@
 #include "xsdk_gx_attributes.h"
 #include "xsdk_gx_pm4_demo.h"
 #include "xsdk_gx_vertex_stream.h"
+#include "xsdk_gx_texture.h"
+#include "xsdk_gx_tev.h"
+#include "xsdk_gx_draw.h"
 
 void GXBegin(GXPrimitive type, GXVtxFmt vtxfmt, u16 nverts) {
   fhGXCaptureBegin(type, vtxfmt, nverts);
+  fhGXDrawBegin(type, nverts);
 }
 void GXBeginDisplayList(void* list, u32 size) {}
 void GXCallDisplayList(const void* list, u32 nbytes) {}
@@ -29,11 +33,26 @@ void GXDrawTorus(f32 rc, u8 numc, u8 numt) {}
 void GXEnableTexOffsets(GXTexCoordID coord, GXBool line_enable, GXBool point_enable) {}
 u32 GXEndDisplayList(void) { return 0; }
 void GXFlush(void) {
+  fhGXCaptureEnd();
   fhGXVertexStreamReset();
+  {
+    u32 captureCount = fhGXCaptureVertexCount();
+    if (captureCount >= 3) {
+      (void)fhGXVertexStreamUploadCapture();
+      fhGXVertexStreamSet(fhGXDrawPrimitive((GXPrimitive)fhGXCapturePrimitive()), captureCount);
+    } else if (captureCount == 0) {
+      u32 nverts = fhGXDrawVertexCount();
+      if (nverts > 0 && fhGXVertexStreamUploadArrays(nverts) != 0) {
+        fhGXVertexStreamSet(fhGXDrawPrimitive((GXPrimitive)fhGXCapturePrimitive()), nverts);
+      }
+    }
+  }
   fhGXMatrixApplyConstants();
   fhGXFrameStats();
   fhGXCaptureStats();
   fhGXAttributesStats((GXVtxFmt)fhGXCaptureVtxFmt());
+  fhGXTevStats();
+  fhGXDrawSubmit();
 }
 void GXGetFifoPtrs(GXFifoObj* fifo, void** readPtr, void** writePtr) {}
 void GXGetGPStatus(GXBool* overhi, GXBool* underlow, GXBool* readIdle, GXBool* cmdIdle, GXBool* brkpt) {}
@@ -47,6 +66,8 @@ GXFifoObj* GXInit(void* base, u32 size) {
   (void)size;
   fhGXMatrixInit();
   fhGXAttributesInit();
+  fhGXTextureInit();
+  fhGXTevInit();
   (void)fhGXPM4DemoInit();
   return 0;
 }
@@ -61,11 +82,26 @@ void GXInitLightPos(GXLightObj* lt_obj, f32 x, f32 y, f32 z) {}
 void GXInitLightSpot(GXLightObj* lt_obj, f32 cutoff, GXSpotFn spot_func) {}
 void GXInitSpecularDir(GXLightObj* lt_obj, f32 nx, f32 ny, f32 nz) {}
 void GXInitTexObj(GXTexObj* obj, const void* data, u16 width, u16 height, GXTexFmt format, GXTexWrapMode wrapS,
-                  GXTexWrapMode wrapT, GXBool mipmap) {}
+                  GXTexWrapMode wrapT, GXBool mipmap) {
+  (void)mipmap;
+  fhGXTextureCreate(obj, data, width, height, format, wrapS, wrapT);
+}
 void GXInitTexObjLOD(GXTexObj* obj, GXTexFilter min_filt, GXTexFilter mag_filt, f32 min_lod, f32 max_lod, f32 lod_bias,
-                     GXBool bias_clamp, GXBool do_edge_lod, GXAnisotropy max_aniso) {}
+                     GXBool bias_clamp, GXBool do_edge_lod, GXAnisotropy max_aniso) {
+  (void)obj;
+  (void)min_filt;
+  (void)mag_filt;
+  (void)min_lod;
+  (void)max_lod;
+  (void)lod_bias;
+  (void)bias_clamp;
+  (void)do_edge_lod;
+  (void)max_aniso;
+}
 void GXInitTexObjUserData(GXTexObj* obj, void* user_data) {}
-void GXInvalidateTexAll() {}
+void GXInvalidateTexAll() {
+  fhGXTextureInit();
+}
 void GXInvalidateVtxCache(void) {}
 void GXLoadLightObjImm(GXLightObj* lt_obj, GXLightID light) {}
 void GXLoadNrmMtxImm(const void* mtx, u32 id) {
@@ -75,7 +111,9 @@ void GXLoadPosMtxImm(const void* mtx, u32 id) {
   fhGXMatrixLoadPosition(mtx, id);
 }
 void GXLoadTexMtxImm(const void* mtx, u32 id, GXTexMtxType type) {}
-void GXLoadTexObj(GXTexObj* obj, GXTexMapID id) {}
+void GXLoadTexObj(GXTexObj* obj, GXTexMapID id) {
+  fhGXTextureLoad(obj, id);
+}
 void GXNormal3f32(f32 x, f32 y, f32 z) {
   fhGXCaptureNormal(x, y, z);
 }
@@ -86,11 +124,9 @@ void GXPosition1x16(u16 index) {}
 void GXPosition1x8(u8 index) {}
 void GXPosition3f32(f32 x, f32 y, f32 z) {
   fhGXCapturePosition(x, y, z);
-  fhGXCaptureVertex();
 }
 void GXPosition3s16(s16 x, s16 y, s16 z) {
   fhGXCapturePosition((f32)x, (f32)y, (f32)z);
-  fhGXCaptureVertex();
 }
 void GXSetAlphaCompare(GXCompare comp0, u8 ref0, GXAlphaOp op, GXCompare comp1, u8 ref1) {}
 void GXSetAlphaUpdate(GXBool update_enable) {}
@@ -128,23 +164,45 @@ void GXSetIndTexCoordScale(GXIndTexStageID indStage, GXIndTexScale scaleS, GXInd
 void GXSetIndTexMtx(GXIndTexMtxID mtx_sel, const void* offset, s8 scale_exp) {}
 void GXSetIndTexOrder(GXIndTexStageID ind_stage, GXTexCoordID tex_coord, GXTexMapID tex_map) {}
 void GXSetLineWidth(u8 width, GXTexOffset texOffsets) {}
-void GXSetNumChans(u8 nChans) {}
+void GXSetNumChans(u8 nChans) {
+  fhGXTevSetNumChans(nChans);
+}
 void GXSetNumIndStages(u8 nIndStages) {}
-void GXSetNumTevStages(u8 nStages) {}
-void GXSetNumTexGens(u8 nTexGens) {}
+void GXSetNumTevStages(u8 nStages) {
+  fhGXTevSetNumStages(nStages);
+}
+void GXSetNumTexGens(u8 nTexGens) {
+  fhGXTevSetNumTexGens(nTexGens);
+}
 void GXSetPixelFmt(GXPixelFmt pix_fmt, GXZFmt16 z_fmt) {}
 void GXSetPointSize(u8 pointSize, GXTexOffset texOffsets) {}
 void GXSetProjection(const void* mtx, GXProjectionType type) {
   fhGXMatrixSetProjection(mtx, type);
 }
 void GXSetScissor(u32 left, u32 top, u32 wd, u32 ht) {}
-void GXSetTevAlphaIn(GXTevStageID stage, GXTevAlphaArg a, GXTevAlphaArg b, GXTevAlphaArg c, GXTevAlphaArg d) {}
+void GXSetTevAlphaIn(GXTevStageID stage, GXTevAlphaArg a, GXTevAlphaArg b, GXTevAlphaArg c, GXTevAlphaArg d) {
+  fhGXTevSetAlphaIn(stage, a, b, c, d);
+}
 void GXSetTevAlphaOp(GXTevStageID stage, GXTevOp op, GXTevBias bias, GXTevScale scale, GXBool clamp,
-                     GXTevRegID out_reg) {}
+                     GXTevRegID out_reg) {
+  (void)bias;
+  (void)scale;
+  (void)clamp;
+  (void)out_reg;
+  fhGXTevSetAlphaOp(stage, op);
+}
 void GXSetTevColor(GXTevRegID id, GXColor color) {}
-void GXSetTevColorIn(GXTevStageID stage, GXTevColorArg a, GXTevColorArg b, GXTevColorArg c, GXTevColorArg d) {}
+void GXSetTevColorIn(GXTevStageID stage, GXTevColorArg a, GXTevColorArg b, GXTevColorArg c, GXTevColorArg d) {
+  fhGXTevSetColorIn(stage, a, b, c, d);
+}
 void GXSetTevColorOp(GXTevStageID stage, GXTevOp op, GXTevBias bias, GXTevScale scale, GXBool clamp,
-                     GXTevRegID out_reg) {}
+                     GXTevRegID out_reg) {
+  (void)bias;
+  (void)scale;
+  (void)clamp;
+  (void)out_reg;
+  fhGXTevSetColorOp(stage, op);
+}
 void GXSetTevColorS10(GXTevRegID id, GXColorS10 color) {}
 void GXSetTevDirect(GXTevStageID tev_stage) {}
 void GXSetTevIndirect(GXTevStageID tev_stage, GXIndTexStageID ind_stage, GXIndTexFormat format,
@@ -154,7 +212,9 @@ void GXSetTevKAlphaSel(GXTevStageID stage, GXTevKAlphaSel sel) {}
 void GXSetTevKColor(GXTevKColorID id, GXColor color) {}
 void GXSetTevKColorSel(GXTevStageID stage, GXTevKColorSel sel) {}
 void GXSetTevOp(GXTevStageID id, GXTevMode mode) {}
-void GXSetTevOrder(GXTevStageID stage, GXTexCoordID coord, GXTexMapID map, GXChannelID color) {}
+void GXSetTevOrder(GXTevStageID stage, GXTexCoordID coord, GXTexMapID map, GXChannelID color) {
+  fhGXTevSetOrder(stage, coord, map, color);
+}
 void GXSetTevSwapMode(GXTevStageID stage, GXTevSwapSel ras_sel, GXTevSwapSel tex_sel) {}
 void GXSetTevSwapModeTable(GXTevSwapSel table, GXTevColorChan red, GXTevColorChan green, GXTevColorChan blue,
                            GXTevColorChan alpha) {}

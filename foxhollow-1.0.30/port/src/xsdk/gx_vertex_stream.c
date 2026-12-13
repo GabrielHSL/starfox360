@@ -6,6 +6,7 @@
 #include <xsdk/log.h>
 
 #include "xsdk_gx_capture.h"
+#include "xsdk_gx_attributes.h"
 
 #define FH_GX_STREAM_MAX_VERTICES 65536
 #define FH_GX_STREAM_STRIDE 32
@@ -49,6 +50,84 @@ void fhGXVertexStreamSet(u32 primitiveType, u32 vertexCount) {
   address = xsdk_gpu_address(sStream);
   xsdk_gpu_set_vertices(0, address, sStreamVertexCount * FH_GX_STREAM_STRIDE);
   xsdk_gpu_draw(primitiveType, vertexCount);
+}
+
+u32 fhGXVertexStreamUploadArrays(u32 vertexCount) {
+  const void* positionArray = fhGXAttributesArray(GX_VA_POS);
+  u8 positionStride = fhGXAttributesArrayStride(GX_VA_POS);
+  u32 i;
+
+  if (positionArray == NULL || positionStride == 0 || vertexCount == 0) {
+    return 0;
+  }
+  if (sStream == NULL) {
+    sStream = xsdk_gpu_alloc(vertexCount * FH_GX_STREAM_STRIDE);
+  }
+  if (sStream == NULL) {
+    return 0;
+  }
+
+  for (i = 0; i < vertexCount; i++) {
+    const u8* p = (const u8*)positionArray + i * positionStride;
+    float position[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+    float color[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+    memcpy(&position, p, positionStride >= 12 ? 12 : positionStride);
+    if (positionStride < 12) {
+      s16 x = 0, y = 0, z = 0;
+      memcpy(&x, p, 2);
+      memcpy(&y, p + 2, 2);
+      memcpy(&z, p + 4, 2);
+      position[0] = x;
+      position[1] = y;
+      position[2] = z;
+    }
+    memcpy((void*)&sStream[i * 8], position, 16);
+    memcpy((void*)&sStream[i * 8 + 4], color, 16);
+  }
+
+  __asm__ volatile("sync" ::: "memory");
+  xsdk_gpu_invalidate(xsdk_gpu_address(sStream), vertexCount * FH_GX_STREAM_STRIDE);
+  sStreamVertexCount = vertexCount;
+  xsdk_log_write("gx_stream: array upload %u vertices", vertexCount);
+  return xsdk_gpu_address(sStream);
+}
+
+u32 fhGXVertexStreamUploadCapture(void) {
+  u32 count = fhGXCaptureVertexCount();
+  u32 words;
+  u32 i;
+
+  if (count == 0) {
+    return 0;
+  }
+  if (sStream == NULL) {
+    sStream = xsdk_gpu_alloc(count * FH_GX_STREAM_STRIDE);
+  }
+  if (sStream == NULL) {
+    xsdk_log_write("gx_stream: capture allocation failed");
+    return 0;
+  }
+
+  words = count * FH_GX_STREAM_STRIDE / 4;
+  for (i = 0; i < count; i++) {
+    float position[4];
+    float color[4];
+    float uv[2];
+    uint32_t j;
+    uint32_t base = i * 8;
+    fhGXCaptureGetVertex(i, position, color, uv);
+    for (j = 0; j < 4; j++) {
+      memcpy((void*)&sStream[base + j], &position[j], 4);
+    }
+    for (j = 0; j < 4; j++) {
+      memcpy((void*)&sStream[base + 4 + j], &color[j], 4);
+    }
+  }
+  __asm__ volatile("sync" ::: "memory");
+  xsdk_gpu_invalidate(xsdk_gpu_address(sStream), words * 4);
+  sStreamVertexCount = count;
+  xsdk_log_write("gx_stream: captured %u vertices", count);
+  return xsdk_gpu_address(sStream);
 }
 
 void fhGXVertexStreamClose(void) {

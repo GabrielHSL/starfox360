@@ -11,6 +11,7 @@
 #include <xsdk/present.h>
 #include "xsdk_gx_pm4_demo.h"
 #include "xsdk_gx_vertex_stream.h"
+#include "xsdk_gx_texture.h"
 
 #include "foxhollow_compat.h"
 
@@ -80,6 +81,7 @@ static void close_graphics(NTSTATUS presentStatus, NTSTATUS gpuStatus) {
   if (NT_SUCCESS(presentStatus)) {
     xsdk_present_close();
   }
+  fhGXTextureClose();
   fhGXVertexStreamClose();
   fhGXPM4DemoClose();
   if (NT_SUCCESS(gpuStatus)) {

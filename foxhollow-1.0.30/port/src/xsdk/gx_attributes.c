@@ -57,6 +57,18 @@ void fhGXSetArray(GXAttr attr, const void* data, u32 size, u8 stride, bool littl
   }
 }
 
+const void* fhGXAttributesArray(GXAttr attr) {
+  return (u32)attr < FH_GX_VA_COUNT ? sArrays[(u32)attr] : NULL;
+}
+
+u32 fhGXAttributesArraySize(GXAttr attr) {
+  return (u32)attr < FH_GX_VA_COUNT ? sArraySizes[(u32)attr] : 0;
+}
+
+u8 fhGXAttributesArrayStride(GXAttr attr) {
+  return (u32)attr < FH_GX_VA_COUNT ? sArrayStrides[(u32)attr] : 0;
+}
+
 void fhGXAttributesStats(GXVtxFmt vtxfmt) {
   u32 direct = 0;
   u32 indexed = 0;
