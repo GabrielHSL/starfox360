@@ -11,6 +11,7 @@ static GXDrawSyncCallback sDrawSyncCallback;
 static GXBreakPtCallback sBreakPtCallback;
 static int sBreakPtEnabled;
 
+#ifndef FOXHOLLOW_AURORA_GX
 void GXSetDrawSync(u16 token) {
   if (sPendingDrawSyncCount == 16) {
     return;
@@ -20,6 +21,7 @@ void GXSetDrawSync(u16 token) {
   sPendingDrawSyncCount++;
   VIWaitForRetrace();
 }
+#endif
 
 void fhGXCompleteFrame(void) {
   if (sPendingDrawSyncCount == 0) {
@@ -36,7 +38,9 @@ void fhGXCompleteFrame(void) {
   }
 }
 
+#ifndef FOXHOLLOW_AURORA_GX
 u16 GXReadDrawSync(void) { return sDrawSyncToken; }
+#endif
 
 GXBreakPtCallback GXSetBreakPtCallback(GXBreakPtCallback cb) {
   GXBreakPtCallback prev = sBreakPtCallback;

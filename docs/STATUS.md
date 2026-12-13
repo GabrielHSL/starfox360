@@ -2,10 +2,10 @@
 
 - **Última atualização:** 2026-12-13
 - **Marco atual:** Marco 4 (nova operação GX) — spike de migração aurora-xenon/vulkan4xenon iniciado.
-- **Próxima ação (Marco 4A):** compilar aurora-xenon + glslang-xenon isolados contra `~/tools/x360-sdk-xen` (clones em `refs/aurora-xenon`@`2b5dc01`, glslang-xenon, SDL-xenon; `libvulkan4xenon.a` já compila inteiro); depois 4B (troca do GX). PM4 segue intacto como andaime/fallback.
+- **Próxima ação (Marco 4C):** teste físico da alpha19-aurora (`Builds/starfox360-alpha19.zip`, md5 `3452ee6b…`; basta trocar o `default.xex`, `files/`/`saves/` idênticos): confirmar primeira imagem (loading/título) + pegar `game:\default.log` e foto/vídeo da tela. PM4 segue como fallback (`FOXHOLLOW_AURORA_GX=OFF`).
 - **Ambiente:** Linux Mint; toolchain `~/xsdk-gcc`; SDK ativo `~/tools/x360-sdk-xen` (xenosworks `9e6de98`, lado a lado; openpak `~/tools/x360-sdk` preservado p/ reconstruir alpha18); branch `main`; referências em `refs/` (gitignored).
 - **Build XSDK:** `cd foxhollow-1.0.30 && cmake -S . -B build-xsdk-xen -DCMAKE_TOOLCHAIN_FILE=$HOME/tools/x360-sdk-xen/cmake/xsdk.cmake && cmake --build build-xsdk-xen` (fallback openpak: `build-xsdk` + `FH_BUILD_DIR=build-xsdk XSDK_DIR=$HOME/tools/x360-sdk tools/xsdk_linkcheck.sh`)
-- **Validação:** build contra SDK xen e linkcheck whole-archive passam sem mudança de código; 0 indefinidos (`link ok`, XEX 4,1 MB, TITLE_ID `0x53464158` "SFAX"); XEX openpak alpha18 intacto (`build-xsdk`, md5 `8329a00d…`).
+- **Validação:** PM4 vs SDK xen e linkcheck passam (XEX 4,1 MB, `SFAX`); **build Aurora integrada passa** (`build-xsdk-aurora`, XEX 14,5 MB md5 `0e03886f…`, pacote alpha19 validado, 3410 arquivos); XEX openpak alpha18 intacto (`build-xsdk`, md5 `8329a00d…`). Imagem no hardware: pendente (4C).
 - **Legenda:** `[x]` concluída; `[~]` parcial; `[ ]` pendente; `[→]` adiada, com motivo. Histórico detalhado em `docs/DEVLOG.md`. Logs físicos em `foxhollow-1.0.30/Builds/logs/alpha<N>/`.
 
 ## Marco 1 — CMake + Build Base `[x]`
@@ -20,9 +20,9 @@
 
 ## Marco 4 — Vídeo e GX: MIGRAÇÃO para aurora-xenon/vulkan4xenon `[~]` (nova operação)
 - Contexto: o backend PM4 manual (captura→vertex stream→shaders do demo) provou boot/present/fences mas **não rasteriza o jogo** após 18 builds (draw-sync, ARQ, resolve, tile, transform e z corrigidos um a um; PPM segue só cor de clear). Decisão 2026-12-13: aposentar o PM4 como andaime e migrar para o Aurora GX completo via vulkan4xenon (padrão dusklight, mesmo xsdk; refs em `refs/dusklight-xenon`).
-- **4A — Spike/toolchain `[~]`:** drift dimensionado (headers xen = superset aditivo do openpak; backport inviável — faltam `xsdk_shader_link`/`xsdk_xsc_link`/`xsdk_gpu_set_targets_samples` etc. e o layout novo de `XsdkShader`); decisão 2026-12-13: base **xenosworks lado a lado** em `~/tools/x360-sdk-xen` (openpak preservado). `libxsdk.a` xen e `libvulkan4xenon.a` compilam inteiros (gate `doloop_check`/bdnz contornado no build local — só performance; toolchain patcheado fica opcional). Falta: aurora-xenon + glslang-xenon isolados.
-- **4B — Integração:** substituir `gx_stub/gx_capture/gx_state/gx_matrix/gx_attributes/gx_vertex_stream/gx_texture/gx_tev/gx_draw/gx_frame/gx_pm4_demo` pela inicialização/chamadas do Aurora-xenon; manter intactos áudio (fix ARQ), DVD, input, saves, threads e telemetria já provados.
-- **4C — Primeira imagem (título):** validar no hardware a tela de loading/título via pipeline Aurora (TEV/lighting/DL reais substituem os ~70 no-ops atuais); usar captura PPM do dusklight como evidência visual.
+- **4A — Spike/toolchain `[x]`:** base xenosworks lado a lado (`~/tools/x360-sdk-xen`); `libxsdk.a`, `libvulkan4xenon.a`, SDL-xenon, glslang-xenon (via CMake) e `aurora_gx`/`aurora_vi` isolados compilam (gate `doloop`/bdnz contornado no build local — só performance).
+- **4B — Integração `[~]`:** opção CMake `FOXHOLLOW_AURORA_GX` (default OFF = PM4 intacto): exclui os 11 TUs PM4, `gx_shim` cede `GXSetDrawSync`/`GXReadDrawSync`, `runtime_stub` cede `VIInit`/`VIConfigure`/`VIFlush`/`VIGetTvFormat` ao `aurora::vi`, `xsdk_main` não abre gpu/present (swapchain vulkan é dono). Áudio/DVD/input/saves/threads intocados. Build+link limpos; comportamento em runtime só no hardware.
+- **4C — Primeira imagem (título) `[ ]` (build pronta):** alpha19-aurora gerada e validada; falta o teste físico do usuário (foto da tela + `game:\default.log`).
 - **4D — Fidelidade de cena:** formatos tiled restantes, EFB/MSAA se aplicável, pack de shaders pré-compilados no PC (evitar compilação no console), widescreen/modo de exibição real.
 - Pendente fora da migração: VI scan/field mode, flip semântica e filtros finos (absorvidos pelo Aurora onde aplicável).
 

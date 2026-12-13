@@ -1042,10 +1042,13 @@ BOOL PADSetKeyButtonBindings(u32 port, PADKeyButtonBinding bindings[PAD_BUTTON_C
 u32 THPAudioDecode(s16* audioBuffer, const u8* audioFrame, s32 flag) { return 0; }
 BOOL THPInit(void) { return 0; }
 s32 THPVideoDecode(const void* file, void* tileY, void* tileU, void* tileV, void* work) { return 0; }
+#ifndef FOXHOLLOW_AURORA_GX
 void VIConfigure(const GXRenderModeObj *rm) { (void)rm; }
 void VIFlush(void) { __asm__ volatile("sync" ::: "memory"); }
+#endif
 u32 VIGetDTVStatus(void) { return 1; }
 u32 VIGetNextField(void) { return 0; }
+#ifndef FOXHOLLOW_AURORA_GX
 u32 VIGetTvFormat(void) { return 0; }
 void VIInit(void) {
   XsdkPresentStats stats;
@@ -1055,6 +1058,7 @@ void VIInit(void) {
   sPostRetraceCallback = 0;
   xsdk_log_write("runtime: VIInit retrace=%u", sRetraceCount);
 }
+#endif
 void VISetBlack(BOOL black) {}
 void VISetNextFrameBuffer(void *fb) {}
 VIRetraceCallback VISetPostRetraceCallback(VIRetraceCallback cb) {

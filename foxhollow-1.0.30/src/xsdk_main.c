@@ -81,9 +81,11 @@ static void close_graphics(NTSTATUS presentStatus, NTSTATUS gpuStatus) {
   if (NT_SUCCESS(presentStatus)) {
     xsdk_present_close();
   }
+#ifndef FOXHOLLOW_AURORA_GX
   fhGXTextureClose();
   fhGXVertexStreamClose();
   fhGXPM4DemoClose();
+#endif
   if (NT_SUCCESS(gpuStatus)) {
     (void)xsdk_gpu_close();
   }
@@ -131,6 +133,11 @@ int main(int argc, char** argv) {
   probe_disc(disc);
   haveDisc = probe_dvd();
 
+#ifdef FOXHOLLOW_AURORA_GX
+  gpuStatus = (NTSTATUS)0xC0000001;
+  presentStatus = gpuStatus;
+  xsdk_log_write("bringup: aurora-xenon GX, vulkan4xenon owns gpu/present");
+#else
   gpuStatus = xsdk_gpu_open();
   if (!NT_SUCCESS(gpuStatus)) {
     xsdk_log_write("bringup: xsdk_gpu_open failed 0x%08X", (unsigned)gpuStatus);
@@ -144,6 +151,7 @@ int main(int argc, char** argv) {
   } else if (NT_SUCCESS(gpuStatus)) {
     xsdk_log_write("bringup: xsdk_present_open failed 0x%08X", (unsigned)presentStatus);
   }
+#endif
 
   if (file_exists("game:\\foxhollow_probe.txt")) {
     xsdk_log_write("bringup: foxhollow_probe.txt present, exiting in 1 s");
@@ -158,11 +166,13 @@ int main(int argc, char** argv) {
     return 1;
   }
 
+#ifndef FOXHOLLOW_AURORA_GX
   if (!NT_SUCCESS(gpuStatus) || !NT_SUCCESS(presentStatus)) {
     xsdk_log_write("bringup: graphics unavailable, aborting gameMain");
     close_graphics(presentStatus, gpuStatus);
     return 1;
   }
+#endif
 
   xsdk_log_write("bringup: starting gameMain");
   {
