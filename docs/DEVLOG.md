@@ -28,3 +28,17 @@
   - `cmake --build build-xsdk` gera `build-xsdk/foxhollow.xex` (528 KB, XEX2, ELF32 PowerPC Big-Endian, `xsdk_add_xex` empacotado).
   - `xenia_scan` reportou 3 instruções não suportadas em `_dtoa_r`/`plan_values` (newlib), sem impacto no empacotamento.
 - **Próximo marco:** integrar `game`/`port`/`musyx` sob `__XSDK__`, portando os backends Aurora para `libxsdk.a`.
+
+## [2026-12-12] Marco 2 — Integração endianness, port, musyx e `libgame.a` sob XSDK
+- **Endianness:**
+  - PPC/XSDK define `__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__` (verificado com `powerpc-xsdk-elf-gcc -dM -E`). `fhSwap16/32/64` e `fhSwapU16/U32Array` passam a ser identidade nesse caso; host little-endian mantém `__builtin_bswap*`.
+- **CMake (ramo XSDK):**
+  - `foxhollow_port` (STATIC) agrega shims de `port/` já portáveis; `AURORA`/`TARGET_PC` para reutilizar os headers `dolphin/*` do Aurora.
+  - `add_subdirectory(extern/musyx EXCLUDE_FROM_ALL)` com `MUSYX_ENABLE_SDL=OFF` e `MUSYX_ENABLE_DEBUGGER=OFF`.
+  - `game` (STATIC) compila cada caminho de `port/compiling.txt` (793 TUs) com `-std=gnu11 -fsigned-char -fcommon -w`, `BUILD_VERSION=0`, `VERSION_GSAE01`, `NDEBUG=1`.
+- **zlib:**
+  - `main/zlb.c` é o único usuário de zlib. Excluído do alvo e substituído por `port/src/xsdk/zlb_stub.c` (retorna 0, loga indisponibilidade).
+- **Resultado de build:**
+  - `libgame.a`: 794 objetos, ~47MB, sem warnings/erros.
+  - Link de diagnóstico (`--whole-archive`): 265 símbolos indefinidos, todos de runtime Aurora (GX, DVD, CARD, AI, VI, PAD, OS, AR/ARQ, THP, MAT/VEC, debugger MusyX). Define a ordem dos próximos shims.
+- **Próximo passo:** shims de runtime XSDK e MAT/VEC do Aurora para fechar o link completo.

@@ -49,9 +49,55 @@ endif ()
 
 if (XSDK)
     message(STATUS "Foxhollow: XSDK target (Xbox 360), bring-up build")
+    set(MUSYX_ENABLE_SDL OFF CACHE BOOL "" FORCE)
+    set(MUSYX_ENABLE_DEBUGGER OFF CACHE BOOL "" FORCE)
+    add_subdirectory(extern/musyx EXCLUDE_FROM_ALL)
+
+    set(FOXHOLLOW_XSDK_PORT_SOURCES
+            port/src/aram_shim.c
+            port/src/cache_shim.c
+            port/src/foxhollow_config.c
+            port/src/foxhollow_menu.c
+            port/src/foxhollow_quit.c
+            port/src/game_data_gen.c
+            port/src/game_endian.c
+            port/src/game_math_port.c
+            port/src/os_font_shim.c
+            port/src/os_msg_shim.c
+            port/src/os_stopwatch_shim.c
+            port/src/os_thread_shim.c
+            port/src/ppc_shim.c)
+    add_library(foxhollow_port STATIC ${FOXHOLLOW_XSDK_PORT_SOURCES})
+    target_include_directories(foxhollow_port PUBLIC
+            port/include
+            port/src
+            extern/aurora/include
+            game/include
+            game)
+    target_compile_definitions(foxhollow_port PUBLIC AURORA TARGET_PC)
+    target_compile_options(foxhollow_port PRIVATE ${FOXHOLLOW_C_DIALECT_FLAGS} ${FOXHOLLOW_NO_WARN_FLAGS})
+
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS port/compiling.txt)
+    file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/port/compiling.txt FOXHOLLOW_GAME_SOURCES)
+    list(FILTER FOXHOLLOW_GAME_SOURCES EXCLUDE REGEX "^ *(#|$)")
+    list(FILTER FOXHOLLOW_GAME_SOURCES EXCLUDE REGEX "main/zlb\\.c$")
+    list(TRANSFORM FOXHOLLOW_GAME_SOURCES PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/game/src/)
+    add_library(game STATIC ${FOXHOLLOW_GAME_SOURCES} port/src/xsdk/zlb_stub.c)
+    target_include_directories(game PRIVATE
+            port/include
+            extern/aurora/include
+            game/include
+            game
+            extern/musyx/include)
+    target_link_libraries(game PRIVATE musyx)
+    target_compile_definitions(game PRIVATE BUILD_VERSION=0 VERSION_GSAE01 NDEBUG=1 AURORA TARGET_PC)
+    target_compile_options(game PRIVATE
+            ${FOXHOLLOW_C_DIALECT_FLAGS} ${FOXHOLLOW_NO_WARN_FLAGS} ${FOXHOLLOW_FORCE_INCLUDE_FLAGS})
+
     add_executable(foxhollow src/xsdk_main.c)
-    target_include_directories(foxhollow PRIVATE port/include)
+    target_include_directories(foxhollow PRIVATE port/include extern/aurora/include)
     target_compile_definitions(foxhollow PRIVATE FOXHOLLOW_VERSION="${PROJECT_VERSION}")
+    target_link_libraries(foxhollow PRIVATE foxhollow_port)
     xsdk_add_xex(foxhollow)
     return()
 endif ()

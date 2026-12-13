@@ -7,16 +7,39 @@
 #include <xsdk/log.h>
 #include <xsdk/thread.h>
 
+#include "foxhollow_compat.h"
+
 #ifndef FOXHOLLOW_VERSION
 #define FOXHOLLOW_VERSION "0.0.0"
 #endif
 
 static void probe_disc(const char* path) {
   struct stat info;
-  if (stat(path, &info) == 0) {
-    xsdk_log_write("bringup: disc found at %s (%lld bytes)", path, (long long)info.st_size);
-  } else {
+  unsigned char header[0x60];
+  FILE* file;
+  size_t got;
+
+  if (stat(path, &info) != 0) {
     xsdk_log_write("bringup: disc not found at %s", path);
+    return;
+  }
+  xsdk_log_write("bringup: disc found at %s (%lld bytes)", path, (long long)info.st_size);
+
+  file = fopen(path, "rb");
+  if (file == NULL) {
+    xsdk_log_write("bringup: failed to open disc image");
+    return;
+  }
+  got = fread(header, 1, sizeof(header), file);
+  fclose(file);
+  if (got < 0x20) {
+    xsdk_log_write("bringup: disc header too short (%u bytes)", (unsigned)got);
+    return;
+  }
+  xsdk_log_write("bringup: disc id %.4s%.2s revision %u magic 0x%08X", header, header + 4, header[7],
+                 fhReadBE32(header + 0x1C));
+  if (got >= 0x60) {
+    xsdk_log_write("bringup: title %s", (const char*)(header + 0x20));
   }
 }
 
@@ -29,6 +52,9 @@ int main(void) {
   xsdk_log_write("bringup: pointer %u bytes, byte order %s", (unsigned)sizeof(void*),
                  __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__ ? "big-endian" : "little-endian");
   xsdk_log_write("bringup: image %s", ExLoadedImageName != NULL ? ExLoadedImageName : "(unknown)");
+
+  const unsigned int swapped = fhSwap32(0x01020304u);
+  xsdk_log_write("bringup: fhSwap32 identity %s (0x%08X)", swapped == 0x01020304u ? "yes" : "no", swapped);
 
   if (NT_SUCCESS(MmQueryStatistics(&memory))) {
     xsdk_log_write("bringup: memory %u MiB total, %u MiB available", (unsigned)(memory.total_physical_pages / 256),

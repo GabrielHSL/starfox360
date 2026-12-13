@@ -18,9 +18,15 @@ static inline unsigned int __cvt_fp2unsigned(double x) {
   return (unsigned int)x;
 }
 
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+static inline unsigned int fhSwap32(unsigned int v) { return v; }
+static inline unsigned short fhSwap16(unsigned short v) { return v; }
+static inline unsigned long long fhSwap64(unsigned long long v) { return v; }
+#else
 static inline unsigned int fhSwap32(unsigned int v) { return __builtin_bswap32(v); }
 static inline unsigned short fhSwap16(unsigned short v) { return __builtin_bswap16(v); }
 static inline unsigned long long fhSwap64(unsigned long long v) { return __builtin_bswap64(v); }
+#endif
 static inline int fhAboveRetailMem1Watermark(const void* p) { (void)p; return 0; }
 static inline uint32_t fhReadBE32(const void* p) {
   const uint8_t* bytes = (const uint8_t*)p;
@@ -62,18 +68,28 @@ static inline int16_t fhReadBES16(const void* p) {
   return value;
 }
 static inline void fhSwapU16Array(void* p, unsigned long halves) {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+  (void)p;
+  (void)halves;
+#else
   unsigned short* h = (unsigned short*)p;
   while (halves--) {
     *h = __builtin_bswap16(*h);
     h++;
   }
+#endif
 }
 static inline void fhSwapU32Array(void* p, unsigned long words) {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+  (void)p;
+  (void)words;
+#else
   unsigned int* w = (unsigned int*)p;
   while (words--) {
     *w = __builtin_bswap32(*w);
     w++;
   }
+#endif
 }
 
 void fhSwapLoadedTabFile(void* buf, unsigned int size, const char* name);
