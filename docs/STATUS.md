@@ -2,7 +2,7 @@
 
 - **Última atualização:** 2026-12-13
 - **Marco atual:** Marco 11 (Estabilização no Console) — preparação concluída no host; execução física pendente de hardware.
-- **Próxima ação (Marco 11):** aguardando `default.log`+`frame600.ppm` da **alpha-18** em `Builds/logs/alpha18/` (pasta vazia até o envio) — foco: imagem visível com z GL→D3D (v0clip era 0,0,-2.499,8). Veredito negativo → spike aurora-xenon/vulkan4xenon (Marco 4); roteiro completo em `docs/04_MARCO11_PREP.md`.
+- **Próxima ação (Marco 11/4):** spike GX — clonar xenosworks/xsdk em `refs/` e diffar headers vs openpak para dimensionar o drift (vulkan4xenon parou em `XSDK_XSC_VERTEX_BASE` ausente no nosso xsdk). Alpha-18 sem imagem (PPM só clear, z já D3D correto): PM4 segue como andaime válido (boot/input/save provados).
 - **Ambiente:** Linux Mint; toolchain `~/xsdk-gcc`; SDK `~/tools/x360-sdk`; branch `main`.
 - **Build XSDK:** `cd foxhollow-1.0.30 && cmake -S . -B build-xsdk -DCMAKE_TOOLCHAIN_FILE=$HOME/tools/x360-sdk/cmake/xsdk.cmake && cmake --build build-xsdk`
 - **Validação:** build XSDK e linkcheck whole-archive passam; 0 símbolos indefinidos (`link ok`, ~25 MB ELF, `.xex` gerado).
