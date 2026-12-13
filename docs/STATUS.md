@@ -1,7 +1,7 @@
 # Estado Atual do Projeto (`starfox360`)
 
 - **Última atualização:** 2026-12-12
-- **Marco atual:** Marco 4 — GX/PM4 real (parcial; Marco 3 concluído em nível técnico)
+- **Marco atual:** Marco 4 — GX/PM4 real (concluído em nível técnico; validação física pendente)
 - **Ambiente:**
   - Toolchain PowerPC (`~/xsdk-gcc/bin/powerpc-xsdk-elf-gcc` v15.3.0): Validada
   - SDK (`~/tools/x360-sdk`): Compilado (`build/libxsdk.a`, ~3.0MB); headers em `include/xsdk/`
@@ -16,7 +16,7 @@
   ```
   Gera `build-xsdk/foxhollow.xex` com o código completo de `libgame.a` (~73.9 MB). O caminho de host (`NOT XSDK`) permanece inalterado.
 
-## Status do Código (Marco 4 — parcial)
+## Status do Código (Marco 4 — concluído em nível técnico)
 
 ### Marco 3 — concluído em nível técnico
 
@@ -66,7 +66,7 @@
 
 ## Limitações conhecidas
 
-- Marco 4 em progresso: frame/presentation, viewport/cull/z/blend, vertex capture/matrix/attributes/streams, primitive mapping, texture upload e TEV state estão implementados. Corrigido o último console assert ao chamar `xsdk_gpu_set_target(1280,720)` antes dos draws capturados. Permanecem arrays GX completos, TEV shader synthesis e formatos tiled.
+- Marco 4 concluído em nível técnico: 720p presentation, viewport/cull/z/blend, vertex capture/matrix/attributes/streams, primitive mapping (incluindo quads→triangles), vertex-color/textured fixed shader paths, basic texture upload and CMPR/I formats. Full TEV synthesis and remaining tiled format coverage remain compatibility work.
 - CARD/AI/PAD/THP continuam stubs: sem save, áudio, input ou vídeo THP.
 - `zlb` não descomprime (assets `.zlb` ainda não abrem).
 - `src/xsdk_main.c` integrado: executa probe de disco e de DVD, registra argc/argv e chama `gameMain(argc, argv)` quando a ISO está presente (ou pode ser bypassado via `game:\\foxhollow_probe.txt`).

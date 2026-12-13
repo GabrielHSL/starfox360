@@ -17,6 +17,7 @@ typedef struct {
 } FhGXTexture;
 
 static FhGXTexture sTextures[FH_GX_TEXTURE_SLOTS];
+static int sTextureActive;
 
 static uint32_t fh_format(GXTexFmt format) {
   switch (format) {
@@ -52,6 +53,7 @@ static uint32_t fh_address(GXTexWrapMode mode) {
 
 void fhGXTextureInit(void) {
   memset(sTextures, 0, sizeof(sTextures));
+  sTextureActive = 0;
 }
 
 static void fh_cmpr_decode(const u8* src, u32 width, u32 height, u32* dst) {
@@ -254,8 +256,13 @@ void fhGXTextureLoad(GXTexObj* obj, GXTexMapID id) {
     }
   }
   if (slot < FH_GX_TEXTURE_SLOTS && sTextures[slot].initialized) {
+    sTextureActive = 1;
     xsdk_gpu_set_texture(slot, &sTextures[slot].texture, &sTextures[slot].sampler);
   }
+}
+
+int fhGXTextureActive(void) {
+  return sTextureActive;
 }
 
 void fhGXTextureClose(void) {

@@ -7,6 +7,7 @@
 
 #include "xsdk_gx_capture.h"
 #include "xsdk_gx_attributes.h"
+#include "xsdk_gx_texture.h"
 
 #define FH_GX_STREAM_MAX_VERTICES 65536
 #define FH_GX_STREAM_STRIDE 32
@@ -94,39 +95,53 @@ u32 fhGXVertexStreamUploadArrays(u32 vertexCount) {
 
 u32 fhGXVertexStreamUploadCapture(void) {
   u32 count = fhGXCaptureVertexCount();
+  u32 outputCount = count;
   u32 words;
   u32 i;
 
-  if (count == 0) {
+  if (fhGXCapturePrimitive() == GX_QUADS && count == 4) {
+    outputCount = 6;
+  }
+  if (outputCount == 0) {
     return 0;
   }
   if (sStream == NULL) {
-    sStream = xsdk_gpu_alloc(count * FH_GX_STREAM_STRIDE);
+    sStream = xsdk_gpu_alloc(outputCount * FH_GX_STREAM_STRIDE);
   }
   if (sStream == NULL) {
     xsdk_log_write("gx_stream: capture allocation failed");
     return 0;
   }
 
-  words = count * FH_GX_STREAM_STRIDE / 4;
-  for (i = 0; i < count; i++) {
+  words = outputCount * FH_GX_STREAM_STRIDE / 4;
+  for (i = 0; i < outputCount; i++) {
+    u32 source = i;
     float position[4];
     float color[4];
     float uv[2];
     uint32_t j;
     uint32_t base = i * 8;
-    fhGXCaptureGetVertex(i, position, color, uv);
+    if (fhGXCapturePrimitive() == GX_QUADS) {
+      static const u8 quadIndex[6] = { 0, 1, 2, 0, 2, 3 };
+      source = quadIndex[i];
+    }
+    fhGXCaptureGetVertex(source, position, color, uv);
     for (j = 0; j < 4; j++) {
       memcpy((void*)&sStream[base + j], &position[j], 4);
     }
-    for (j = 0; j < 4; j++) {
-      memcpy((void*)&sStream[base + 4 + j], &color[j], 4);
+    if (fhGXTextureActive()) {
+      memcpy((void*)&sStream[base + 4], &uv[0], 4);
+      memcpy((void*)&sStream[base + 5], &uv[1], 4);
+    } else {
+      for (j = 0; j < 4; j++) {
+        memcpy((void*)&sStream[base + 4 + j], &color[j], 4);
+      }
     }
   }
   __asm__ volatile("sync" ::: "memory");
   xsdk_gpu_invalidate(xsdk_gpu_address(sStream), words * 4);
-  sStreamVertexCount = count;
-  xsdk_log_write("gx_stream: captured %u vertices", count);
+  sStreamVertexCount = outputCount;
+  xsdk_log_write("gx_stream: captured %u vertices", outputCount);
   return xsdk_gpu_address(sStream);
 }
 

@@ -10,6 +10,7 @@ extern "C" {
 int fhGXPM4DemoInit(void);
 void fhGXPM4DemoDraw(uint32_t address);
 void fhGXPM4DemoClose(void);
+void fhGXPM4DemoSetTextureMode(int textureMode);
 
 #ifdef __cplusplus
 }

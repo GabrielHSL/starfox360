@@ -41,7 +41,10 @@ void GXFlush(void) {
     xsdk_gpu_set_target(1280, 720);
     if (captureCount >= 3) {
       (void)fhGXVertexStreamUploadCapture();
-      fhGXVertexStreamSet(fhGXDrawPrimitive((GXPrimitive)fhGXCapturePrimitive()), captureCount);
+      {
+        u32 drawCount = (fhGXCapturePrimitive() == GX_QUADS) ? 6u : captureCount;
+        fhGXVertexStreamSet(fhGXDrawPrimitive((GXPrimitive)fhGXCapturePrimitive()), drawCount);
+      }
     } else if (captureCount == 0) {
       u32 nverts = fhGXDrawVertexCount();
       if (nverts > 0 && fhGXVertexStreamUploadArrays(nverts) != 0) {
