@@ -49,6 +49,21 @@ Start:
 When building and launching Foxhollow in debug mode, there is no sound by default and some debug info on the screen. You
 can toggle sound by pressing `m`. 
 
+## Xbox 360 release layout
+
+The Xbox 360 build is not launched from a retail ISO or from an ISO copied to the console. The ISO is used only on the build host to extract the GameCube filesystem and produce the title data.
+
+The final release is a folder containing:
+
+```text
+default.xex
+sys\
+files\
+saves\
+```
+
+Launch `default.xex` from a dashboard such as Aurora or FSD. The first release format is a launchable folder, not a GOD/CON/PIRS package.
+
 ## Modding
 
 Please check out https://foxhollow.dev/modding for a guide on how to build some simple mods. There is currently no easy

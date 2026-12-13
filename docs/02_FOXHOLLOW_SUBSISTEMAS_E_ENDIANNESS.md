@@ -8,7 +8,7 @@
 
 2. **Entrada do programa (`src/main.c` e entrypoint XSDK):**
    - Verifique como `libxsdk.a` inicia a execução e passa `argc`/`argv` ou inicializa dispositivos/filesystem (`game:\`, logs, etc.).
-   - Garanta que o caminho da ISO (`Star Fox Adventures (USA) (v1.00).iso`, revisão `0`) possa ser configurado sem depender exclusivamente de variáveis de ambiente de desktop ausentes no console.
+   - No desenvolvimento host, use a ISO `Star Fox Adventures (USA) (v1.00).iso`, revisão `0`, para extrair o FST e criar a árvore `sys/`/`files/`. No console, use apenas os arquivos extraídos; o runtime final não deve abrir ISO.
 
 3. **Gráficos e Aurora (`extern/aurora`):**
    - O FoxHollow 1.0.30 usa Aurora (`aurora::core`, `aurora::gx`, `aurora::dvd`, `aurora::os`, `aurora::pad`, `aurora::vi`, etc.).

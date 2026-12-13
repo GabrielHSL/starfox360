@@ -9,4 +9,4 @@
 1. **Inspecionar SDK e Árvore:** Listar headers em `~/tools/x360-sdk/include/xsdk/` e checar o status de `~/xsdk-gcc` e `~/tools/x360-sdk/build/libxsdk.a`.
 2. **Marco 1 (CMake + Build Base):** Configurar build fora da árvore com `-DCMAKE_TOOLCHAIN_FILE=~/tools/x360-sdk/cmake/xsdk.cmake` e alcançar a geração de `.xex` via `xsdk_add_xex`.
 3. **Marco 2 (Núcleo + Endianness + FS/ISO):** Integrar `game`, `musyx` (`MUSYX_ENABLE_SDL=OFF`) e `port` sob `__XSDK__`, resolvendo símbolos da `libxsdk.a`.
-4. **Marco 3 (Deploy no Console Físico):** Enviar o `.xex` para o Xbox 360 RGH, executar com a ISO `Star Fox Adventures (USA) (v1.00).iso` e analisar `game:\*.log`.
+4. **Marco 3 (Deploy no Console Físico):** Extraia a ISO no host, gere uma pasta com `default.xex`, `sys/` e `files/`, lance pela Aurora/FSD no Xbox 360 RGH e analise `game:\*.log`. A ISO não acompanha o título no console.

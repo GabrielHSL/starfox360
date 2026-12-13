@@ -16,7 +16,7 @@
 - **Áudio (`extern/musyx`, `port/src/musyx_output.c`):** O FoxHollow usa MusyX com `MUSYX_ENABLE_SDL=OFF` disponível no `CMakeLists.txt`. Conecte a saída PCM em `port/src/musyx_output.c` à API de áudio exposta em `~/tools/x360-sdk/include/xsdk/`.
 - **Rede (`port/src/net/`):** Em builds de host Linux/Windows/macOS há dependências como `CURL` / `winhttp` / `NSURLSession`. No target `XSDK`, isole/substitua por stubs sem dependência de `libcurl` externo.
 - **Aurora e Dependências (`extern/aurora`, `extern/borealis`, `CMakeLists.txt`):** No target `XSDK`, evite dependências desktop/mobile como Dawn/WebGPU, SDL3 runtime DLLs, `llvm-nm` `.def` exports ou `FetchContent` de fontes externas que exijam rede/host.
-- **ISO do jogo:** O usuário possui `Star Fox Adventures (USA) (v1.00).iso` (`revision 0`). Garanta que o caminho da ISO e arquivos de log/configuração possam ser passados/resolvidos de forma limpa no ambiente `XSDK` (`game:\...` e/ou configuração local).
+- **ISO e entrega do jogo:** O usuário possui `Star Fox Adventures (USA) (v1.00).iso` (`revision 0`). Use-a no host para extrair o FST em `sys/` e `files/`. O runtime XSDK final não deve abrir ISO no console: a pasta lançável contém `default.xex`, `sys/`, `files/` e `saves/`.
 
 ## 4. Documentação de apoio
 Consulte os guias em `docs/` antes de alterar cada subsistema:
