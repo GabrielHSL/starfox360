@@ -96,4 +96,5 @@
 - **Preliminary hardware package:** built `foxhollow-1.0.30/Builds/test-preliminar/` from the current XEX and extracted GSAE01 files; validation passed with 3410 files and default.xex ~75.5 MB; package is not intended as a completed release.
 - **GX vertex stream:** criado `port/src/xsdk/gx_vertex_stream.c` para alocar vertex buffers no GPU, copiar dados, sincronizar caches e configurar `xsdk_gpu_set_vertices`/`xsdk_gpu_draw`; integrado ao shutdown do título.
 - **Marco 4 iniciado:** GX/PM4 real, vertex streams, draws de primitivas, TEV/textures e apresentação integrada ao jogo.
+- **PAD/XSDK input:** `PADInit` now checks `XamInputGetState`; `PADRead` maps D-pad, A/B/X/Y, Start/Back, shoulders, triggers and sticks; `PADControlMotor` maps rumble through `XamInputSetState`.
 - **Marco 3 concluído em nível técnico:** entrypoint chama `gameMain`, bootstrap GPU/apresentação ocorre antes do jogo, DVD usa arquivos extraídos, boot phases são logadas, linkcheck tem 0 indefinidos e a pasta de release é validada. Execução física no console não foi realizada nesta etapa.

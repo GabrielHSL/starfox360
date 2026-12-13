@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <string.h>
 
 #include <dolphin/os.h>
 #include <dolphin/ai.h>
@@ -146,13 +147,59 @@ void OSSetProgressiveMode(u32 on) {}
 void OSSetSaveRegion(void* start, void* end) {}
 void OSSetSoundMode(u32 mode) {}
 void PADClamp(PADStatus* status) {}
-void PADControlMotor(u32 chan, u32 cmd) {}
+void PADControlMotor(u32 chan, u32 cmd) {
+  INPUT_VIBRATION vibration;
+  memset(&vibration, 0, sizeof(vibration));
+  if ((cmd & 1u) == 0) {
+    vibration.left_motor_speed = 65535;
+  }
+  if ((cmd & 2u) == 0) {
+    vibration.right_motor_speed = 65535;
+  }
+  (void)XamInputSetState((uint32_t)chan, 0, &vibration);
+}
 PADKeyButtonBinding* PADGetKeyButtonBindings(u32 port, u32* buttonCount) { return 0; }
 BOOL PADInit() {
-  xsdk_log_write("runtime: PADInit stub (no controller yet)");
-  return FALSE;
+  INPUT_STATE state;
+  uint32_t result = XamInputGetState(0, 0, &state);
+  xsdk_log_write("runtime: PADInit XamInputGetState 0x%08X", (unsigned)result);
+  return result == ERROR_SUCCESS ? TRUE : FALSE;
 }
-u32 PADRead(PADStatus* status) { return 0; }
+u32 PADRead(PADStatus* status) {
+  INPUT_STATE state;
+  uint32_t result;
+  u16 button = 0;
+  if (status == NULL) {
+    return 0;
+  }
+  memset(status, 0, sizeof(*status));
+  result = XamInputGetState(0, 0, &state);
+  if (result != ERROR_SUCCESS) {
+    status->err = -1;
+    return 0;
+  }
+  if (state.gamepad.buttons & INPUT_GAMEPAD_DPAD_UP) button |= PAD_BUTTON_UP;
+  if (state.gamepad.buttons & INPUT_GAMEPAD_DPAD_DOWN) button |= PAD_BUTTON_DOWN;
+  if (state.gamepad.buttons & INPUT_GAMEPAD_DPAD_LEFT) button |= PAD_BUTTON_LEFT;
+  if (state.gamepad.buttons & INPUT_GAMEPAD_DPAD_RIGHT) button |= PAD_BUTTON_RIGHT;
+  if (state.gamepad.buttons & INPUT_GAMEPAD_A) button |= PAD_BUTTON_A;
+  if (state.gamepad.buttons & INPUT_GAMEPAD_B) button |= PAD_BUTTON_B;
+  if (state.gamepad.buttons & INPUT_GAMEPAD_X) button |= PAD_BUTTON_X;
+  if (state.gamepad.buttons & INPUT_GAMEPAD_Y) button |= PAD_BUTTON_Y;
+  if (state.gamepad.buttons & INPUT_GAMEPAD_START) button |= PAD_BUTTON_START;
+  if (state.gamepad.buttons & INPUT_GAMEPAD_BACK) button |= PAD_BUTTON_BACK;
+  if (state.gamepad.buttons & INPUT_GAMEPAD_LEFT_SHOULDER) button |= PAD_TRIGGER_L;
+  if (state.gamepad.buttons & INPUT_GAMEPAD_RIGHT_SHOULDER) button |= PAD_TRIGGER_R;
+  status->button = button;
+  status->stickX = (s8)(state.gamepad.thumb_lx >> 8);
+  status->stickY = (s8)(state.gamepad.thumb_ly >> 8);
+  status->substickX = (s8)(state.gamepad.thumb_rx >> 8);
+  status->substickY = (s8)(state.gamepad.thumb_ry >> 8);
+  status->triggerLeft = state.gamepad.left_trigger;
+  status->triggerRight = state.gamepad.right_trigger;
+  status->err = 0;
+  return PAD_CHAN0_BIT;
+}
 BOOL PADRecalibrate(u32 mask) { return 0; }
 BOOL PADReset(u32 mask) { return 0; }
 BOOL PADSetKeyAxisBindings(u32 port, PADKeyAxisBinding bindings[PAD_BUTTON_COUNT]) { return 0; }

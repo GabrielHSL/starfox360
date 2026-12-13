@@ -67,7 +67,7 @@
 ## Limitações conhecidas
 
 - Marco 4 concluído em nível técnico: 720p presentation, viewport/cull/z/blend, vertex capture/matrix/attributes/streams, primitive mapping (incluindo quads→triangles), vertex-color/textured fixed shader paths, basic texture upload and CMPR/I formats. Full TEV synthesis and remaining tiled format coverage remain compatibility work.
-- CARD/AI/PAD/THP continuam stubs: sem save, áudio, input ou vídeo THP.
+- CARD/AI/THP continuam stubs: sem save ou vídeo THP. PAD usa XamInputGetState/XamInputSetState com mapping de D-pad, sticks, triggers e botões.
 - `zlb` não descomprime (assets `.zlb` ainda não abrem).
 - `src/xsdk_main.c` integrado: executa probe de disco e de DVD, registra argc/argv e chama `gameMain(argc, argv)` quando a ISO está presente (ou pode ser bypassado via `game:\\foxhollow_probe.txt`).
 - Bootstrap gráfico XSDK: `xsdk_gpu_open()` antes da apresentação e `xsdk_present_open(XSDK_DISPLAY_720P, 2, 1, ...)`; apresentação/GPU são fechadas em todos os caminhos de saída.
