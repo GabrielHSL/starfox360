@@ -1,12 +1,17 @@
 #include <dolphin/gx.h>
 #include "xsdk_gx_frame.h"
+#include "xsdk_gx_capture.h"
 
-void GXBegin(GXPrimitive type, GXVtxFmt vtxfmt, u16 nverts) {}
+void GXBegin(GXPrimitive type, GXVtxFmt vtxfmt, u16 nverts) {
+  fhGXCaptureBegin(type, vtxfmt, nverts);
+}
 void GXBeginDisplayList(void* list, u32 size) {}
 void GXCallDisplayList(const void* list, u32 nbytes) {}
 void GXClearVtxDesc(void) {}
 void GXColor1x16(u16 index) {}
-void GXColor4u8(u8 r, u8 g, u8 b, u8 a) {}
+void GXColor4u8(u8 r, u8 g, u8 b, u8 a) {
+  fhGXCaptureColor(r, g, b, a);
+}
 void GXCopyDisp(void* dest, GXBool clear) {
   (void)dest;
   if (clear) {
@@ -19,6 +24,7 @@ void GXEnableTexOffsets(GXTexCoordID coord, GXBool line_enable, GXBool point_ena
 u32 GXEndDisplayList(void) { return 0; }
 void GXFlush(void) {
   fhGXFrameStats();
+  fhGXCaptureStats();
 }
 void GXGetFifoPtrs(GXFifoObj* fifo, void** readPtr, void** writePtr) {}
 void GXGetGPStatus(GXBool* overhi, GXBool* underlow, GXBool* readIdle, GXBool* cmdIdle, GXBool* brkpt) {}
@@ -50,14 +56,22 @@ void GXLoadNrmMtxImm(const void* mtx, u32 id) {}
 void GXLoadPosMtxImm(const void* mtx, u32 id) {}
 void GXLoadTexMtxImm(const void* mtx, u32 id, GXTexMtxType type) {}
 void GXLoadTexObj(GXTexObj* obj, GXTexMapID id) {}
-void GXNormal3f32(f32 x, f32 y, f32 z) {}
+void GXNormal3f32(f32 x, f32 y, f32 z) {
+  fhGXCaptureNormal(x, y, z);
+}
 void GXNormal3s8(s8 x, s8 y, s8 z) {}
 void GXPeekZ(u16 x, u16 y, u32* z) {}
 void GXPixModeSync(void) {}
 void GXPosition1x16(u16 index) {}
 void GXPosition1x8(u8 index) {}
-void GXPosition3f32(f32 x, f32 y, f32 z) {}
-void GXPosition3s16(s16 x, s16 y, s16 z) {}
+void GXPosition3f32(f32 x, f32 y, f32 z) {
+  fhGXCapturePosition(x, y, z);
+  fhGXCaptureVertex();
+}
+void GXPosition3s16(s16 x, s16 y, s16 z) {
+  fhGXCapturePosition((f32)x, (f32)y, (f32)z);
+  fhGXCaptureVertex();
+}
 void GXSetAlphaCompare(GXCompare comp0, u8 ref0, GXAlphaOp op, GXCompare comp1, u8 ref1) {}
 void GXSetAlphaUpdate(GXBool update_enable) {}
 void GXSetArray(GXAttr attr, const void* data, u32 size, u8 stride, bool le) {}
@@ -138,7 +152,9 @@ void GXSetZMode(GXBool compare_enable, GXCompare func, GXBool update_enable) {
 }
 void GXTexCoord1x16(u16 index) {}
 void GXTexCoord1x8(u8 index) {}
-void GXTexCoord2f32(f32 s, f32 t) {}
+void GXTexCoord2f32(f32 s, f32 t) {
+  fhGXCaptureTexCoord(s, t);
+}
 void GXTexCoord2s16(s16 s, s16 t) {}
 void GXTexModeSync(void) {}
 

@@ -63,7 +63,7 @@
 
 ## Limitações conhecidas
 
-- `gx_stub.c` possui bridge mínimo de frame, viewport, cull, z-mode e blend via XSDK. Vértices, texturas, TEV, shaders e draws continuam no-op até o próximo incremento.
+- `gx_stub.c` possui bridge mínimo de frame, viewport, cull, z-mode e blend via XSDK. `gx_capture.c` captura posição, cor, UV e contagem de vértices/primitivas; o draw PM4/texturas/TEV permanece pendente.
 - CARD/AI/PAD/THP continuam stubs: sem save, áudio, input ou vídeo THP.
 - `zlb` não descomprime (assets `.zlb` ainda não abrem).
 - `src/xsdk_main.c` integrado: executa probe de disco e de DVD, registra argc/argv e chama `gameMain(argc, argv)` quando a ISO está presente (ou pode ser bypassado via `game:\\foxhollow_probe.txt`).
