@@ -1,7 +1,53 @@
 #include "foxhollow_config.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#ifdef __XSDK__
+static char sCfgKeys[32][64];
+static char sCfgVals[32][256];
+static int sCfgCount;
+static int sCfgLoaded;
+
+static const char* fhConfigGet(const char* name) {
+  if (!sCfgLoaded) {
+    FILE* file;
+    char line[320];
+    sCfgLoaded = 1;
+    file = fopen("game:\\foxhollow.cfg", "r");
+    if (file != NULL) {
+      while (fgets(line, sizeof(line), file) != NULL && sCfgCount < 32) {
+        char* eq = strchr(line, '=');
+        char* end;
+        if (eq == NULL || eq == line) {
+          continue;
+        }
+        *eq = '\0';
+        end = eq + 1 + strlen(eq + 1);
+        while (end > line && (end[-1] == '\n' || end[-1] == '\r')) {
+          *--end = '\0';
+        }
+        if (strlen(line) >= sizeof(sCfgKeys[0]) || strlen(eq + 1) >= sizeof(sCfgVals[0])) {
+          continue;
+        }
+        memcpy(sCfgKeys[sCfgCount], line, strlen(line) + 1);
+        memcpy(sCfgVals[sCfgCount], eq + 1, strlen(eq + 1) + 1);
+        sCfgCount++;
+      }
+      fclose(file);
+    }
+  }
+  for (int i = 0; i < sCfgCount; i++) {
+    if (strcmp(sCfgKeys[i], name) == 0) {
+      return sCfgVals[i];
+    }
+  }
+  return getenv(name);
+}
+#else
+#define fhConfigGet getenv
+#endif
 
 #define FH_ASPECT_NARROW (4.0f / 3.0f)
 #define FH_ASPECT_WIDE (16.0f / 9.0f)
@@ -26,7 +72,7 @@ static char sCachePath[1024];
 static int sHasCachePath;
 
 static int read_flag(const char* name, int fallback) {
-  const char* value = getenv(name);
+  const char* value = fhConfigGet(name);
   if (value == NULL || value[0] == '\0') {
     return fallback;
   }
@@ -37,7 +83,7 @@ static int read_flag(const char* name, int fallback) {
 }
 
 static int read_path(const char* name, char* out, size_t capacity) {
-  const char* value = getenv(name);
+  const char* value = fhConfigGet(name);
   size_t length;
   if (value == NULL || value[0] == '\0') {
     return 0;
@@ -97,7 +143,7 @@ static void load(void) {
   }
   sLoaded = 1;
 
-  style = getenv("FOXHOLLOW_SCREEN_STYLE");
+  style = fhConfigGet("FOXHOLLOW_SCREEN_STYLE");
   if (style != NULL) {
     if (strcmp(style, "wide") == 0) {
       sScreenStyle = FH_SCREEN_STYLE_WIDE;
@@ -109,7 +155,7 @@ static void load(void) {
   sFullscreen = read_flag("FOXHOLLOW_FULLSCREEN", 0);
   sVsync = read_flag("FOXHOLLOW_VSYNC", 1);
 
-  revision = getenv("FOXHOLLOW_REV");
+  revision = fhConfigGet("FOXHOLLOW_REV");
   if (revision != NULL && revision[0] != '\0') {
     if (strcmp(revision, "0") == 0) {
       sRevision = 0;
@@ -120,8 +166,8 @@ static void load(void) {
     }
   }
 
-  sLanguage = parse_language(getenv("FOXHOLLOW_LANGUAGE"));
-  sBackend = parse_backend(getenv("FOXHOLLOW_RENDERER"));
+  sLanguage = parse_language(fhConfigGet("FOXHOLLOW_LANGUAGE"));
+  sBackend = parse_backend(fhConfigGet("FOXHOLLOW_RENDERER"));
 
   sHasMemoryCardPath = read_path("FOXHOLLOW_MEMORY_CARD", sMemoryCardPath, sizeof(sMemoryCardPath));
   sHasAutosavePath = read_path("FOXHOLLOW_AUTOSAVE", sAutosavePath, sizeof(sAutosavePath));
@@ -135,7 +181,7 @@ static void load(void) {
   sHasUserPath = read_path("FOXHOLLOW_USER_DIR", sUserPath, sizeof(sUserPath));
   sHasCachePath = read_path("FOXHOLLOW_CACHE_DIR", sCachePath, sizeof(sCachePath));
 
-  frameLimit = getenv("FOXHOLLOW_FRAME_LIMIT");
+  frameLimit = fhConfigGet("FOXHOLLOW_FRAME_LIMIT");
   if (frameLimit != NULL && frameLimit[0] != '\0') {
     sFrameLimit = atoi(frameLimit);
     if (sFrameLimit < 0) {
@@ -143,7 +189,7 @@ static void load(void) {
     }
   }
 
-  renderScale = getenv("FOXHOLLOW_RENDER_SCALE");
+  renderScale = fhConfigGet("FOXHOLLOW_RENDER_SCALE");
   if (renderScale != NULL && renderScale[0] != '\0') {
     sRenderScale = (f32)atof(renderScale);
     if (sRenderScale < 0.0f) {
