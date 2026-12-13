@@ -315,12 +315,18 @@ BOOL DVDClose(DVDFileInfo* fileInfo) {
   return TRUE;
 }
 
+static void fh_flush_callbacks(void);
+
 static void fh_queue_callback(DVDFileInfo* fileInfo, DVDCallback callback, s32 result) {
   if (callback == NULL) {
     return;
   }
   if (sPendingCount >= FH_DVD_MAX_PENDING) {
-    sPendingCount = 0;
+    fh_flush_callbacks();
+  }
+  if (sPendingCount >= FH_DVD_MAX_PENDING) {
+    memmove(&sPending[0], &sPending[1], sizeof(sPending[0]) * (FH_DVD_MAX_PENDING - 1));
+    sPendingCount--;
   }
   sPending[sPendingCount].callback = callback;
   sPending[sPendingCount].fileInfo = fileInfo;

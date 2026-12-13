@@ -120,6 +120,7 @@
 - `[x]` Cancelamento de reads em `dvd_fs.c`: `DVDCancel`/`DVDCancelAsync`/`DVDCancelAll{,Async}` removem callbacks pendentes do bloco, marcam `DVD_STATE_CANCELED` e disparam o callback de cancelamento (semântica Aurora); harness temporário host passou.
 - `[x]` Streams em `dvd_fs.c`: `DVDCancelStream{,Async}` (estado/`DVD_RESULT_CANCELED`/drop de pendente), `DVDStopStreamAtEnd{,Async}` (estado `DVD_STATE_END`) e `DVDPrepareStreamAsync` com validação de limites; harness temporário host passou. `DVDGetStreamPlayAddrAsync` só ganhou guarda de bloco nulo (resultado ainda é 0, não o estado AI real).
 - `[ ]` Streaming/cache/alinhamento de áudio e testes de arquivos grandes no runtime final continuam pendentes.
+- `[x]` Fila de callbacks pendentes não perde mais entradas silenciosamente: ao encher (16), descarrega antes de enfileirar (fallback reentrante descarta só o mais antigo); harness host com 20 reads passou.
 - `[ ]` Confirmar callbacks assíncronos e tratamento de EOF/falha no console.
 - `[→]` O runtime final usa `files/`, não ISO montada no Xbox, conforme formato de entrega definido no Marco 3.
 
