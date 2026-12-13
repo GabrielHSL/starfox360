@@ -1,8 +1,8 @@
 # Estado Atual do Projeto (`starfox360`)
 
 - **Última atualização:** 2026-12-13
-- **Marco atual:** Marco 10 (Compatibilidade e Conteúdo) — em andamento.
-- **Próxima ação (Marco 10):** auditar mappings de assets GSAE01 rev. 0 no runtime final (case-insensitive, offsets), isolar recursos desktop inexistentes e registrar decisão sobre USA 1.1/Japão/Europa e DLC/mods (fora do alvo inicial, salvo decisão contrária).
+- **Marco atual:** Marco 11 (Estabilização no Console) — preparação concluída no host; execução física pendente de hardware.
+- **Próxima ação (Marco 11):** instalar `Builds/starfox360-alpha.zip` no Xbox 360 e executar o roteiro de `docs/04_MARCO11_PREP.md` (fases de boot no `game:\foxhollow.log`, partida, save/load, THP, 30 min), registrando crashes por fase.
 - **Ambiente:** Linux Mint; toolchain `~/xsdk-gcc`; SDK `~/tools/x360-sdk`; branch `main`.
 - **Build XSDK:** `cd foxhollow-1.0.30 && cmake -S . -B build-xsdk -DCMAKE_TOOLCHAIN_FILE=$HOME/tools/x360-sdk/cmake/xsdk.cmake && cmake --build build-xsdk`
 - **Validação:** build XSDK e linkcheck whole-archive passam; 0 símbolos indefinidos (`link ok`, ~25 MB ELF, `.xex` gerado).
@@ -54,7 +54,7 @@
 - `[ ]` Confirmação física (criar, reiniciar, reabrir) — Marco 11.
 - `[~]` Metadados de imagem/status virtualizados; não lê imagem de cartão GameCube.
 
-## Marco 10 — Compatibilidade e Conteúdo `[~]` em andamento
+## Marco 10 — Compatibilidade e Conteúdo `[~]` (host concluído; hardware no Marco 11)
 - `[x]` Build `VERSION_GSAE01`/`BUILD_VERSION=0` (CMake ll.135/175); `extract_gcn_iso.py` exige header exato `GSAE01`; DiskID hardcoded `GSAE01` rev. 0 em `dvd_fs.c` (ll.179–182).
 - `[x]` Mappings auditados no host: `dvd_fs.c` resolve cada componente case-insensitive (`stat` exato primeiro, fallback `opendir`+`fh_component_equal`); validador do pacote (3410 arquivos, `default.xex` presente) passa. Offsets/lengths vêm do FS extraído (`fseek` por arquivo), não da ISO; offsets FST (`0x420`) só no legado `dvd_iso.c`, fora do alvo.
 - `[x]` Isolamento desktop: ramo `if (XSDK)` (CMake ll.50–144) retorna antes de Aurora/borealis/ZLIB host; MusyX `MUSYX_ENABLE_SDL=OFF`; SDL/rede/gallery/mods só no host; `dvd_iso.c` fora do alvo; `getenv(FOXHOLLOW_DATA)` de `dvd_fs.c` sob `#ifndef __XSDK__` (env host/harness apenas). `game/src` auditado: únicos `getenv` são debug inertes (`FOXHOLLOW_DUMP_NEAR`, input record/replay em `objlib.c`/`pad.c`), sem SDL/`time()`/`system()`/`fork()`. Sem SDL/CURL/Dawn no XSDK.
