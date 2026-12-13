@@ -447,10 +447,51 @@ static void fhAIDmaMix(float* frame) {
     produced++;
   }
 }
-u32 ARInit(u32* stack_index_addr, u32 num_entries) { return 0; }
-void ARQInit(void) {}
+static u8* sAram;
+
+static u8* fhAramEnsure(void) {
+  if (sAram == NULL) {
+    void* raw = malloc(0x1000000u + 32u);
+    if (raw != NULL) {
+      sAram = (u8*)(((uintptr_t)raw + 31u) & ~(uintptr_t)31u);
+      memset(sAram, 0, 0x1000000u);
+    }
+  }
+  return sAram;
+}
+
+u8* fhAramBase(void) { return fhAramEnsure(); }
+
+u32 ARInit(u32* stack_index_addr, u32 num_entries) {
+  (void)stack_index_addr;
+  (void)num_entries;
+  return fhAramEnsure() != NULL ? 1 : 0;
+}
+void ARQInit(void) { (void)fhAramEnsure(); }
 void ARQPostRequest(ARQRequest* task, u32 owner, u32 type, u32 priority, uintptr_t source, uintptr_t dest, u32 length,
-                    ARQCallback callback) {}
+                    ARQCallback callback) {
+  u8* aram = fhAramEnsure();
+  if (task != NULL) {
+    task->next = NULL;
+    task->owner = owner;
+    task->type = type;
+    task->priority = priority;
+    task->source = (u32)source;
+    task->dest = (u32)dest;
+    task->length = length;
+    task->callback = callback;
+  }
+  if (aram != NULL) {
+    if (type == 0 && dest + (uintptr_t)length <= 0x1000000u) {
+      memcpy(aram + dest, (const void*)source, length);
+    } else if (type == 1 && source + (uintptr_t)length <= 0x1000000u) {
+      memcpy((void*)dest, aram + source, length);
+    }
+  }
+  if (callback != NULL) {
+    callback((uintptr_t)task);
+  }
+}
 enum {
   FH_CARD_CHANNELS = 2,
   FH_CARD_OPEN_FILES = 8,
