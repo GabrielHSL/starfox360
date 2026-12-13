@@ -20,6 +20,8 @@ cmake-build-*/
 *.so
 *.dll
 *.exe
+Builds/
+__pycache__/
 
 # Logs e caches locais
 *.log

@@ -62,6 +62,7 @@
 - `port/src/xsdk/dvd_fs.c` implementa o backend final por arquivos extraídos: resolve caminhos case-insensitivamente em `files/`, lê por `fseek/fread`, mantém a API DVD e callbacks positivos.
 - **Formato final definido:** a ISO não deve ser usada no console. O build de release extrairá o FST da ISO no host e produzirá uma pasta lançável pela dashboard contendo `default.xex`, `sys/`, `files/` e `saves/`.
 - **Extração/pacote implementados:** `tools/extract_gcn_iso.py` extrai 3410 arquivos GSAE01 em uma árvore `sys/`/`files/`/`saves/`; `tools/package_xbox360.py` gera `default.xex` nessa pasta; `tools/validate_xbox360_release.py` valida os arquivos críticos.
+- **Pasta preliminar criada:** `foxhollow-1.0.30/Builds/test-preliminar/` (~853 MB), contendo `default.xex` (~75.5 MB), `sys/`, `files/` e `saves/`. É destinada a boot/GPU/log no hardware físico e não a uma versão completa.
 
 ## Limitações conhecidas
 
