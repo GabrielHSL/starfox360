@@ -23,9 +23,9 @@ volatile OSHeapHandle __OSCurrHeap = -1;
 void fhGXCompleteFrame(void);
 
 #define FH_ARENA_BYTES (128u * 1024u * 1024u)
-static u8 sArena[FH_ARENA_BYTES] __attribute__((aligned(32)));
-static u8* sArenaLo = sArena;
-static u8* sArenaHi = sArena + FH_ARENA_BYTES;
+static u8* sArena;
+static u8* sArenaLo;
+static u8* sArenaHi;
 enum { FH_MAX_HEAPS = 8 };
 typedef struct {
   u8* pos;
@@ -35,7 +35,7 @@ typedef struct {
   u32 lastSize;
   int valid;
 } FhHeap;
-static FhHeap sHeaps[FH_MAX_HEAPS] = {{sArena, sArena + FH_ARENA_BYTES, sArena, NULL, 0, 1}};
+static FhHeap sHeaps[FH_MAX_HEAPS];
 static u32 sHeapPeakBytes;
 static u32 sRetraceCount;
 static VIRetraceCallback sPreRetraceCallback;
@@ -796,7 +796,16 @@ BOOL OSGetResetButtonState(void) { return 0; }
 u32 OSGetResetCode() { return 0; }
 u32 OSGetSoundMode(void) { return 0; }
 void OSInit(void) {
-  xsdk_log_write("runtime: OSInit arena %u MiB, heap at %p", (unsigned)(FH_ARENA_BYTES / (1024u * 1024u)), sArenaLo);
+  if (sArena == NULL) {
+    void* raw = malloc(FH_ARENA_BYTES + 32u);
+    if (raw != NULL) {
+      sArena = (u8*)(((uintptr_t)raw + 31u) & ~(uintptr_t)31u);
+      sArenaLo = sArena;
+      sArenaHi = sArena + FH_ARENA_BYTES;
+    }
+  }
+  xsdk_log_write("runtime: OSInit arena %u MiB heap=%s at %p", (unsigned)(FH_ARENA_BYTES / (1024u * 1024u)),
+                 sArena != NULL ? "dyn" : "FAILED", sArenaLo);
 }
 void OSResetSystem(int reset, u32 resetCode, BOOL forceMenu) {}
 OSErrorHandler OSSetErrorHandler(OSError error, OSErrorHandler handler) { return 0; }

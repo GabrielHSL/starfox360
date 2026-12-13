@@ -787,6 +787,33 @@ static void gameLoop(void) {
     doQueuedLoads();
 }
 
+#ifdef __XSDK__
+static void fhDiagStage(int stage, int enter)
+{
+    static int fhCount[4];
+    static const char* fhNames[4] = { "audioInit", "initLoadFiles", "runLoadingScreens", "gameTextRun" };
+    char fhBuf[96];
+    if (stage < 0 || stage >= 4)
+    {
+        return;
+    }
+    if (enter)
+    {
+        fhCount[stage]++;
+        if (fhCount[stage] <= 12 || fhCount[stage] % 60 == 0)
+        {
+            snprintf(fhBuf, sizeof(fhBuf), "stage %s enter n=%d", fhNames[stage], fhCount[stage]);
+            fhGameBootDiag(fhBuf);
+        }
+    }
+    else if (fhCount[stage] <= 12 || fhCount[stage] % 60 == 0)
+    {
+        snprintf(fhBuf, sizeof(fhBuf), "stage %s exit n=%d", fhNames[stage], fhCount[stage]);
+        fhGameBootDiag(fhBuf);
+    }
+}
+#endif
+
 void init(void)
 {
     int i;
@@ -868,7 +895,13 @@ void init(void)
         waitNextFrame();
         if ((u8)audioDone == 0)
         {
+#ifdef __XSDK__
+            fhDiagStage(0, 1);
+#endif
             audioDone = audioInit();
+#ifdef __XSDK__
+            fhDiagStage(0, 0);
+#endif
         }
         if (once == 0)
         {
@@ -878,7 +911,13 @@ void init(void)
         if ((u8)audioDone != 0 && filesDone == 0)
         {
             testAndSet_onlyUseHeap3(1);
+#ifdef __XSDK__
+            fhDiagStage(1, 1);
+#endif
             filesDone = initLoadFiles();
+#ifdef __XSDK__
+            fhDiagStage(1, 0);
+#endif
         }
         if (once == 0)
         {
@@ -886,9 +925,21 @@ void init(void)
             newShadowsInitProceduralTextures();
         }
         once = 1;
+#ifdef __XSDK__
+        fhDiagStage(2, 1);
+#endif
         runLoadingScreens();
+#ifdef __XSDK__
+        fhDiagStage(2, 0);
+#endif
         dvdCheckError();
+#ifdef __XSDK__
+        fhDiagStage(3, 1);
+#endif
         gameTextRun();
+#ifdef __XSDK__
+        fhDiagStage(3, 0);
+#endif
         if (*gAskProgressiveScanFlag == 0)
         {
             dtv = 0;
