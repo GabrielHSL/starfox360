@@ -14,7 +14,7 @@
   cmake -S . -B build-xsdk -DCMAKE_TOOLCHAIN_FILE=$HOME/tools/x360-sdk/cmake/xsdk.cmake
   cmake --build build-xsdk
   ```
-  Gera `build-xsdk/foxhollow.xex` (bring-up, 528 KB). O caminho de host (`NOT XSDK`) permanece inalterado.
+  Gera `build-xsdk/foxhollow.xex` com o código completo de `libgame.a` (~73.9 MB). O caminho de host (`NOT XSDK`) permanece inalterado.
 
 ## Status do Código (Marco 3 — em andamento)
 
@@ -55,15 +55,15 @@
 - `libfoxhollow_port.a`: ~403 KB (com `dvd_iso.c`).
 - **Link completo (whole-archive) OK:** `./foxhollow-1.0.30/tools/xsdk_linkcheck.sh` → `build-xsdk/linkcheck` (~25 MB ELF), **0 símbolos indefinidos**.
   - Cobre `libgame.a` inteira + `foxhollow_port` + `musyx` + `libxsdk.a` + libstdc++/libc/libm/libgcc.
-- **DVD/ISO:** teste de host passou em todos os 5 arquivos e no roundtrip de path; `.xex` de bring-up inclui `DVDInit`/`DVDOpen`/`DVDReadPrio` e o probe.
+- **DVD/ISO:** teste de host passou em todos os 5 arquivos e no roundtrip de path; `.xex` inclui `DVDInit`/`DVDOpen`/`DVDReadPrio`, o probe e o link completo de `gameMain`.
 
 ## Limitações conhecidas
 
 - `gx_stub.c` não renderiza: todo o GX é no-op. Falta o backend GX→`xsdk/gpu.h` (PM4).
 - CARD/AI/PAD/THP continuam stubs: sem save, áudio, input ou vídeo THP.
 - `zlb` não descomprime (assets `.zlb` ainda não abrem).
-- `src/xsdk_main.c` integrado: executa probe de disco e de DVD, e chama `gameMain(argc, argv)` quando a ISO está presente (ou pode ser bypassado via `game:\\foxhollow_probe.txt`).
-- O executável completo (`build-xsdk/foxhollow.xex`) linka com `libgame.a`, `foxhollow_port`, `musyx` e `libxsdk.a` (linkcheck com 0 símbolos indefinidos).
+- `src/xsdk_main.c` integrado: executa probe de disco e de DVD, registra argc/argv e chama `gameMain(argc, argv)` quando a ISO está presente (ou pode ser bypassado via `game:\\foxhollow_probe.txt`).
+- O executável completo (`build-xsdk/foxhollow.xex`, ~73.9 MB) linka `libgame.a`, `foxhollow_port`, `musyx` e `libxsdk.a` (linkcheck com 0 símbolos indefinidos).
 - O probe de DVD depende da ISO estar em `game:\` (ou caminho configurado); não há verificação de partição múltipla.
 
 ## Próxima ação imediata (Marco 3)

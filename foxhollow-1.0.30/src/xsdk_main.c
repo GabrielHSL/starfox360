@@ -14,6 +14,8 @@
 #define FOXHOLLOW_VERSION "0.0.0"
 #endif
 
+int gameMain(int argc, char** argv);
+
 static void probe_disc(const char* path) {
   struct stat info;
   unsigned char header[0x60];
@@ -44,7 +46,7 @@ static void probe_disc(const char* path) {
   }
 }
 
-static void probe_dvd(void) {
+static int probe_dvd(void) {
   DVDFileInfo info;
   unsigned char buffer[32];
   s32 read;
@@ -52,11 +54,11 @@ static void probe_dvd(void) {
   DVDInit();
   if (!DVDCheckDisk()) {
     xsdk_log_write("bringup: dvd unavailable");
-    return;
+    return 0;
   }
   if (!DVDOpen("/animtest/animcurv.bin", &info)) {
     xsdk_log_write("bringup: dvd open failed");
-    return;
+    return 0;
   }
   xsdk_log_write("bringup: dvd animtest/animcurv.bin offset 0x%08X length 0x%X", info.startAddr, info.length);
   read = DVDReadPrio(&info, buffer, sizeof(buffer), 0, 2);
@@ -67,17 +69,27 @@ static void probe_dvd(void) {
     xsdk_log_write("bringup: dvd read failed (%d)", read);
   }
   DVDClose(&info);
+  return 1;
 }
 
-int main(void) {
+static int file_exists(const char* path) {
+  struct stat info;
+  return stat(path, &info) == 0;
+}
+
+int main(int argc, char** argv) {
   MM_QUERY_STATISTICS_RESULT memory;
   const char* disc = "game:\\Star Fox Adventures (USA) (v1.00).iso";
+  int haveDisc;
 
   xsdk_log_write("bringup: Foxhollow %s on XSDK", FOXHOLLOW_VERSION);
   xsdk_log_write("bringup: built %s %s", __DATE__, __TIME__);
   xsdk_log_write("bringup: pointer %u bytes, byte order %s", (unsigned)sizeof(void*),
                  __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__ ? "big-endian" : "little-endian");
-  xsdk_log_write("bringup: image %s", ExLoadedImageName != NULL ? ExLoadedImageName : "(unknown)");
+  xsdk_log_write("bringup: command line argc=%d", argc);
+  if (argv != NULL && argv[0] != NULL) {
+    xsdk_log_write("bringup: argv0=%s", argv[0]);
+  }
 
   const unsigned int swapped = fhSwap32(0x01020304u);
   xsdk_log_write("bringup: fhSwap32 identity %s (0x%08X)", swapped == 0x01020304u ? "yes" : "no", swapped);
@@ -88,9 +100,19 @@ int main(void) {
   }
 
   probe_disc(disc);
-  probe_dvd();
+  haveDisc = probe_dvd();
 
-  xsdk_log_write("bringup: done, exiting in 1 s");
-  (void)xsdk_thread_sleep(1000);
-  return 0;
+  if (file_exists("game:\\foxhollow_probe.txt")) {
+    xsdk_log_write("bringup: foxhollow_probe.txt present, exiting in 1 s");
+    (void)xsdk_thread_sleep(1000);
+    return 0;
+  }
+  if (!haveDisc) {
+    xsdk_log_write("bringup: no game ISO, exiting in 1 s");
+    (void)xsdk_thread_sleep(1000);
+    return 1;
+  }
+
+  xsdk_log_write("bringup: starting gameMain");
+  return gameMain(argc, argv);
 }
