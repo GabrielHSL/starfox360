@@ -59,10 +59,11 @@
 
 ## Limitações conhecidas
 
-- `gx_stub.c` não renderiza: todo o GX é no-op. Falta o backend GX→`xsdk/gpu.h` (PM4).
+- `gx_stub.c` não renderiza: todo o GX é no-op. GPU/apresentação XSDK foram inicializados no entrypoint, mas falta o backend GX→PM4 para converter os estados e draws do jogo.
 - CARD/AI/PAD/THP continuam stubs: sem save, áudio, input ou vídeo THP.
 - `zlb` não descomprime (assets `.zlb` ainda não abrem).
 - `src/xsdk_main.c` integrado: executa probe de disco e de DVD, registra argc/argv e chama `gameMain(argc, argv)` quando a ISO está presente (ou pode ser bypassado via `game:\\foxhollow_probe.txt`).
+- Bootstrap gráfico XSDK: `xsdk_gpu_open()` antes da apresentação e `xsdk_present_open(XSDK_DISPLAY_720P, 2, 1, ...)`; apresentação/GPU são fechadas em todos os caminhos de saída.
 - O executável completo (`build-xsdk/foxhollow.xex`, ~73.9 MB) linka `libgame.a`, `foxhollow_port`, `musyx` e `libxsdk.a` (linkcheck com 0 símbolos indefinidos).
 - O probe de DVD depende da ISO estar em `game:\` (ou caminho configurado); não há verificação de partição múltipla.
 

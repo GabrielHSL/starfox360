@@ -7,6 +7,8 @@
 #include <xsdk/kernel.h>
 #include <xsdk/log.h>
 #include <xsdk/thread.h>
+#include <xsdk/gpu.h>
+#include <xsdk/present.h>
 
 #include "foxhollow_compat.h"
 
@@ -81,6 +83,10 @@ int main(int argc, char** argv) {
   MM_QUERY_STATISTICS_RESULT memory;
   const char* disc = "game:\\Star Fox Adventures (USA) (v1.00).iso";
   int haveDisc;
+  NTSTATUS gpuStatus;
+  NTSTATUS presentStatus;
+  uint32_t width = 0;
+  uint32_t height = 0;
 
   xsdk_log_write("bringup: Foxhollow %s on XSDK", FOXHOLLOW_VERSION);
   xsdk_log_write("bringup: built %s %s", __DATE__, __TIME__);
@@ -102,17 +108,59 @@ int main(int argc, char** argv) {
   probe_disc(disc);
   haveDisc = probe_dvd();
 
+  gpuStatus = xsdk_gpu_open();
+  if (!NT_SUCCESS(gpuStatus)) {
+    xsdk_log_write("bringup: xsdk_gpu_open failed 0x%08X", (unsigned)gpuStatus);
+  }
+
+  presentStatus = NT_SUCCESS(gpuStatus)
+                      ? xsdk_present_open(XSDK_DISPLAY_720P, 2, 1, &width, &height)
+                      : (NTSTATUS)0;
+  if (NT_SUCCESS(presentStatus)) {
+    xsdk_log_write("bringup: present 720p %ux%u", (unsigned)width, (unsigned)height);
+  } else if (NT_SUCCESS(gpuStatus)) {
+    xsdk_log_write("bringup: xsdk_present_open failed 0x%08X", (unsigned)presentStatus);
+  }
+
   if (file_exists("game:\\foxhollow_probe.txt")) {
     xsdk_log_write("bringup: foxhollow_probe.txt present, exiting in 1 s");
     (void)xsdk_thread_sleep(1000);
+    if (NT_SUCCESS(presentStatus)) {
+      xsdk_present_close();
+    }
+    if (NT_SUCCESS(gpuStatus)) {
+      (void)xsdk_gpu_close();
+    }
     return 0;
   }
   if (!haveDisc) {
     xsdk_log_write("bringup: no game ISO, exiting in 1 s");
     (void)xsdk_thread_sleep(1000);
+    if (NT_SUCCESS(presentStatus)) {
+      xsdk_present_close();
+    }
+    if (NT_SUCCESS(gpuStatus)) {
+      (void)xsdk_gpu_close();
+    }
+    return 1;
+  }
+
+  if (!NT_SUCCESS(gpuStatus) || !NT_SUCCESS(presentStatus)) {
+    xsdk_log_write("bringup: graphics unavailable, aborting gameMain");
+    if (NT_SUCCESS(presentStatus)) {
+      xsdk_present_close();
+    }
+    if (NT_SUCCESS(gpuStatus)) {
+      (void)xsdk_gpu_close();
+    }
     return 1;
   }
 
   xsdk_log_write("bringup: starting gameMain");
-  return gameMain(argc, argv);
+  {
+    int result = gameMain(argc, argv);
+    xsdk_present_close();
+    (void)xsdk_gpu_close();
+    return result;
+  }
 }

@@ -79,3 +79,4 @@
 - **Bring-up:** `src/xsdk_main.c` chama `DVDInit` e abre `/animtest/animcurv.bin`, registrando offset/len/bytes no log do console.
 - **Validacao XSDK:** `cmake --build build-xsdk` OK; `tools/xsdk_linkcheck.sh` mantém 0 símbolos indefinidos; `.xex` continua em 528 KB.
 - **Integração do `gameMain` no XSDK:** atualizado `src/xsdk_main.c` para registrar argc/argv, chamar `gameMain(argc, argv)` após o probe de DVD bem-sucedido e manter bypass opcional via `game:\\foxhollow_probe.txt`. Compilação e linkagem (`linkcheck`) validadas com sucesso (0 símbolos indefinidos); `.xex` completo ~73.9 MB.
+- **Bootstrap gráfico XSDK:** adicionado `xsdk_gpu_open()` seguido por `xsdk_present_open(XSDK_DISPLAY_720P, 2, 1, ...)`, com log de 720p e cleanup de apresentação/GPU em todos os caminhos de saída. `gameMain` só inicia quando GPU e apresentação são adquiridas.
