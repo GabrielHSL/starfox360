@@ -3,6 +3,7 @@
 #include "xsdk_gx_capture.h"
 #include "xsdk_gx_matrix.h"
 #include "xsdk_gx_attributes.h"
+#include "xsdk_gx_pm4_demo.h"
 
 void GXBegin(GXPrimitive type, GXVtxFmt vtxfmt, u16 nverts) {
   fhGXCaptureBegin(type, vtxfmt, nverts);
@@ -44,6 +45,7 @@ GXFifoObj* GXInit(void* base, u32 size) {
   (void)size;
   fhGXMatrixInit();
   fhGXAttributesInit();
+  (void)fhGXPM4DemoInit();
   return 0;
 }
 void GXInitFifoBase(GXFifoObj* fifo, void* base, u32 size) {}

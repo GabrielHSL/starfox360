@@ -7,6 +7,8 @@
 #include <xsdk/present.h>
 #include <xsdk/log.h>
 
+#include "xsdk_gx_pm4_demo.h"
+
 static uint32_t sFrameWidth;
 static uint32_t sFrameHeight;
 static uint32_t sClearARGB;
@@ -59,7 +61,7 @@ void fhGXFrameClearPresent(void) {
   (void)pixels;
 
   xsdk_gpu_set_target(width, height);
-  xsdk_gpu_resolve(sFrameAddress, width, height, sClearARGB);
+  fhGXPM4DemoDraw(sFrameAddress);
   xsdk_present_end();
   sFrameBegun = 0;
   sFrameCount++;

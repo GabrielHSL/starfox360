@@ -9,6 +9,7 @@
 #include <xsdk/thread.h>
 #include <xsdk/gpu.h>
 #include <xsdk/present.h>
+#include "xsdk_gx_pm4_demo.h"
 
 #include "foxhollow_compat.h"
 
@@ -74,6 +75,16 @@ static int probe_dvd(void) {
   return 1;
 }
 
+static void close_graphics(NTSTATUS presentStatus, NTSTATUS gpuStatus) {
+  if (NT_SUCCESS(presentStatus)) {
+    xsdk_present_close();
+  }
+  fhGXPM4DemoClose();
+  if (NT_SUCCESS(gpuStatus)) {
+    (void)xsdk_gpu_close();
+  }
+}
+
 static int file_exists(const char* path) {
   struct stat info;
   return stat(path, &info) == 0;
@@ -125,42 +136,26 @@ int main(int argc, char** argv) {
   if (file_exists("game:\\foxhollow_probe.txt")) {
     xsdk_log_write("bringup: foxhollow_probe.txt present, exiting in 1 s");
     (void)xsdk_thread_sleep(1000);
-    if (NT_SUCCESS(presentStatus)) {
-      xsdk_present_close();
-    }
-    if (NT_SUCCESS(gpuStatus)) {
-      (void)xsdk_gpu_close();
-    }
+    close_graphics(presentStatus, gpuStatus);
     return 0;
   }
   if (!haveDisc) {
     xsdk_log_write("bringup: no game ISO, exiting in 1 s");
     (void)xsdk_thread_sleep(1000);
-    if (NT_SUCCESS(presentStatus)) {
-      xsdk_present_close();
-    }
-    if (NT_SUCCESS(gpuStatus)) {
-      (void)xsdk_gpu_close();
-    }
+    close_graphics(presentStatus, gpuStatus);
     return 1;
   }
 
   if (!NT_SUCCESS(gpuStatus) || !NT_SUCCESS(presentStatus)) {
     xsdk_log_write("bringup: graphics unavailable, aborting gameMain");
-    if (NT_SUCCESS(presentStatus)) {
-      xsdk_present_close();
-    }
-    if (NT_SUCCESS(gpuStatus)) {
-      (void)xsdk_gpu_close();
-    }
+    close_graphics(presentStatus, gpuStatus);
     return 1;
   }
 
   xsdk_log_write("bringup: starting gameMain");
   {
     int result = gameMain(argc, argv);
-    xsdk_present_close();
-    (void)xsdk_gpu_close();
+    close_graphics(presentStatus, gpuStatus);
     return result;
   }
 }
