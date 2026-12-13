@@ -99,14 +99,57 @@ s32 OSSuspendThread(OSThread* thread) {
 
 void OSCancelThread(OSThread* thread) { (void)thread; }
 void OSSleepThread(OSThreadQueue* queue) {
-  (void)queue;
+  OSThread* thread;
   if (sPumping) {
     return;
   }
-  sPumping = 1;
-  VIWaitForRetrace();
-  sPumping = 0;
+  if (queue == NULL) {
+    sPumping = 1;
+    VIWaitForRetrace();
+    sPumping = 0;
+    return;
+  }
+  thread = OSGetCurrentThread();
+  if (thread->queue != NULL) {
+    return;
+  }
+  thread->link.next = NULL;
+  thread->link.prev = queue->tail;
+  if (queue->tail != NULL) {
+    queue->tail->link.next = thread;
+  } else {
+    queue->head = thread;
+  }
+  queue->tail = thread;
+  thread->queue = queue;
+  thread->state = OS_THREAD_STATE_WAITING;
+  while (thread->queue != NULL) {
+    sPumping = 1;
+    VIWaitForRetrace();
+    sPumping = 0;
+  }
 }
-void OSInitThreadQueue(OSThreadQueue* queue) { (void)queue; }
-void OSWakeupThread(OSThreadQueue* queue) { (void)queue; }
+void OSInitThreadQueue(OSThreadQueue* queue) {
+  if (queue != NULL) {
+    queue->head = NULL;
+    queue->tail = NULL;
+  }
+}
+void OSWakeupThread(OSThreadQueue* queue) {
+  OSThread* thread;
+  if (queue == NULL || queue->head == NULL) {
+    return;
+  }
+  thread = queue->head;
+  queue->head = thread->link.next;
+  if (queue->head != NULL) {
+    queue->head->link.prev = NULL;
+  } else {
+    queue->tail = NULL;
+  }
+  thread->link.next = NULL;
+  thread->link.prev = NULL;
+  thread->queue = NULL;
+  thread->state = OS_THREAD_STATE_RUNNING;
+}
 OSThread* OSGetCurrentThread(void) { return sCurrentThread; }
