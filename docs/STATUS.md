@@ -1,7 +1,7 @@
 # Estado Atual do Projeto (`starfox360`)
 
 - **Última atualização:** 2026-12-12
-- **Marco atual:** Marco 4 — GX/PM4 real (concluído em nível técnico; validação física pendente)
+- **Marco atual:** Marco 5 — runtime físico: áudio, VI, PAD, saves e ZLB (planejado; Marco 4 concluído em nível técnico)
 - **Ambiente:**
   - Toolchain PowerPC (`~/xsdk-gcc/bin/powerpc-xsdk-elf-gcc` v15.3.0): Validada
   - SDK (`~/tools/x360-sdk`): Compilado (`build/libxsdk.a`, ~3.0MB); headers em `include/xsdk/`
@@ -17,6 +17,16 @@
   Gera `build-xsdk/foxhollow.xex` com o código completo de `libgame.a` (~73.9 MB). O caminho de host (`NOT XSDK`) permanece inalterado.
 
 ## Status do Código (Marco 4 — concluído em nível técnico)
+
+### Marco 5 — preparação
+
+- **PAD/XSDK:** `PADInit`, `PADRead` e `PADControlMotor` já mapeiam `XamInputGetState`/`XamInputSetState`; falta clamp, hotplug, calibração, bindings e teste de 4 portas.
+- **Áudio/MusyX:** `AIInitDMA`, `AIRegisterDMACallback`, `AIStartDMA`, `fhMusyxConfigure/StartOutput/StopOutput` continuam stubs; falta registrar `XAUDIO_RENDER_DRIVER_CLIENT` e enviar PCM float via `XAudioSubmitRenderDriverFrame`.
+- **VI:** `VIInit`, `VIConfigure`, `VIFlush`, `VIWaitForRetrace`, black/copy/filter seguem mínimos; falta retrace real sincronizado ao `xsdk_present_*`, scan mode, field mode e frame pacing.
+- **CARD/saves:** `CARDInit`, mount/open/read/write/close são stubs; falta persistência em `game:\saves\` ou arquivo host equivalente, configuração de imagem e autosave.
+- **ZLB:** `zlbDecompress` é stub e bloqueia assets compactados; falta implementar o formato `.zlb`/descompressor com tamanho/CRC/heap.
+- **THP:** `THPInit`, audio/video decode são stubs; falta streaming de atração/cutscenes e buffers decodificados.
+- **OS/thread:** semáforos, mutex, message queues, alarms e heap need host validation; `OSAllocFromHeap`/arena is 64 MiB and bump-only, not freeable.
 
 ### Marco 3 — concluído em nível técnico
 
@@ -77,11 +87,12 @@
 - GOD/CON/PIRS não são gerados pelo SDK atual; a entrega inicial será uma pasta com `default.xex` lançável por Aurora/FSD.
 - **Pósfácio de distribuição (depois da conclusão técnica):** criar uma release com código-fonte, scripts de extração e compilação e instruções para que usuários Linux forneçam sua própria ISO, gerem o XEX e montem a pasta lançável. Nenhum asset da ISO será distribuído pelo repositório.
 
-## Próxima ação imediata (Marco 3)
+## Próxima ação imediata (Marco 5)
 
-1. Validar `dvd_fs.c` no console com a pasta extraída e corrigir nomes/caminhos restantes.
-2. Gerar uma pasta final com `default.xex`, `sys/`, `files/` e `saves/`.
-3. Portar GX para `xsdk/gpu.h` (PM4): começar por vertex/tev/estado e um present simples (`xsdk/display.h`/`present.h`).
-4. Conectar `port/src/musyx_output.c` a `XAudioRegisterRenderDriverClient`/`XAudioSubmitRenderDriverFrame`.
-5. Ligar PAD ao input do SDK e VI à apresentação; medir desempenho no console físico (`game:\foxhollow.log`).
-6. Portar/embutir zlib para `zlbDecompress` (assets `.zlb`).
+1. Implementar VI real e retrace sincronizado ao `xsdk_present_*`.
+2. Conectar MusyX/AI a `XAudioRegisterRenderDriverClient` e `XAudioSubmitRenderDriverFrame`.
+3. Completar PAD: clamp, hotplug, calibração, bindings e teste de 4 portas.
+4. Implementar CARD/save em `game:\saves\`, incluindo open/read/write/close e testes de persistência.
+5. Implementar ZLB e descompressão antes de habilitar assets compactados.
+6. Portar THP de vídeo/áudio para os buffers XSDK e medir atratores/cutscenes.
+7. Executar hardware test v4/v5, copiar `default.log` e resolver crashes por fase.

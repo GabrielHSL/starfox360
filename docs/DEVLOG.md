@@ -98,3 +98,5 @@
 - **Marco 4 iniciado:** GX/PM4 real, vertex streams, draws de primitivas, TEV/textures e apresentação integrada ao jogo.
 - **PAD/XSDK input:** `PADInit` now checks `XamInputGetState`; `PADRead` maps D-pad, A/B/X/Y, Start/Back, shoulders, triggers and sticks; `PADControlMotor` maps rumble through `XamInputSetState`.
 - **Marco 3 concluído em nível técnico:** entrypoint chama `gameMain`, bootstrap GPU/apresentação ocorre antes do jogo, DVD usa arquivos extraídos, boot phases são logadas, linkcheck tem 0 indefinidos e a pasta de release é validada. Execução física no console não foi realizada nesta etapa.
+- **Hardware diagnostic result:** the preliminary build displayed a static triangle, confirming PM4/presentation reached the console, but no controller input and no generated log were observed; console required restart. This is consistent with PAD/XAudio/VI stubs and the missing flush/log path.
+- **Marco 5 backlog prepared:** implement XSDK VI presentation/retrace, real PAD mapping validation, MusyX/AI over XAudio render driver, CARD/save persistence, ZLB decompression and THP stream decode; run hardware test after each subsystem.
