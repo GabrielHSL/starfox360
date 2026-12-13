@@ -14,7 +14,9 @@ Primeira fase ausente no log = ponto do crash/hang.
 - **Display lists/FIFO (7):** `GXBeginDisplayList`, `GXCallDisplayList`,
   `GXEndDisplayList` (retorna 0), `GXGetFifoPtrs`, `GXInitFifoBase`,
   `GXSetCPUFifo`, `GXSetGPFifo` — se o jogo montar cena por display list,
-  nada desenha (falha visual silenciosa, sem crash).
+  nada desenha (falha visual silenciosa, sem crash). Hardening aplicado:
+  `GXInit` retorna FIFO estático válido (não NULL) e `GXGetFifoPtrs` zera
+  as saídas — `GXFlush_` guardava `fifo_put` não-inicializado na fila de flip.
 - **TEV/indirect (14):** `GXSetTev*`, `GXSetNumIndStages`, `GXSetIndTex*` —
   cores/shaders fixos atuais ignoram estágios TEV; esperar artefato de cor.
 - **Iluminação/canais (12):** `GXInitLight*`, `GXLoadLightObjImm`,
