@@ -23,8 +23,15 @@ volatile OSHeapHandle __OSCurrHeap = -1;
 static u8 sArena[FH_ARENA_BYTES] __attribute__((aligned(32)));
 static u8* sArenaLo = sArena;
 static u8* sArenaHi = sArena + FH_ARENA_BYTES;
-static u8* sHeapPos = sArena;
-static u8* sHeapEnd = sArena + FH_ARENA_BYTES;
+enum { FH_MAX_HEAPS = 8 };
+typedef struct {
+  u8* pos;
+  u8* end;
+  u8* lastPtr;
+  u32 lastSize;
+  int valid;
+} FhHeap;
+static FhHeap sHeaps[FH_MAX_HEAPS] = {{sArena, sArena + FH_ARENA_BYTES, NULL, 0, 1}};
 static u32 sRetraceCount;
 static VIRetraceCallback sPreRetraceCallback;
 static VIRetraceCallback sPostRetraceCallback;
@@ -74,16 +81,76 @@ static void fhMusyxRenderFrame(const uint32_t *context) {
 void* OSGetArenaLo(void) { return sArenaLo; }
 void* OSGetArenaHi(void) { return sArenaHi; }
 void OSSetArenaLo(void* newLo) { sArenaLo = (u8*)newLo; }
+static FhHeap* fhHeapAt(OSHeapHandle heap) {
+  if (heap < 0 || heap >= FH_MAX_HEAPS || !sHeaps[heap].valid) {
+    return NULL;
+  }
+  return &sHeaps[heap];
+}
+
 void* OSInitAlloc(void* arenaStart, void* arenaEnd, int maxHeaps) {
   (void)maxHeaps;
-  sHeapPos = (u8*)arenaStart;
-  sHeapEnd = (u8*)arenaEnd;
+  memset(sHeaps, 0, sizeof(sHeaps));
+  sHeaps[0].pos = (u8*)arenaStart;
+  sHeaps[0].end = (u8*)arenaEnd;
+  sHeaps[0].valid = 1;
   return arenaStart;
 }
 OSHeapHandle OSCreateHeap(void* start, void* end) {
-  sHeapPos = (u8*)start;
-  sHeapEnd = (u8*)end;
+  if (start == NULL || end == NULL || (u8*)end < (u8*)start) {
+    return -1;
+  }
+  for (int i = 0; i < FH_MAX_HEAPS; i++) {
+    if (!sHeaps[i].valid) {
+      sHeaps[i].pos = (u8*)start;
+      sHeaps[i].end = (u8*)end;
+      sHeaps[i].lastPtr = NULL;
+      sHeaps[i].lastSize = 0;
+      sHeaps[i].valid = 1;
+      return i;
+    }
+  }
+  return -1;
+}
+void OSDestroyHeap(OSHeapHandle heap) {
+  FhHeap* fhHeap = fhHeapAt(heap);
+  if (fhHeap != NULL) {
+    memset(fhHeap, 0, sizeof(*fhHeap));
+  }
+  if (__OSCurrHeap == heap) {
+    __OSCurrHeap = -1;
+  }
+}
+void OSAddToHeap(OSHeapHandle heap, void* start, void* end) {
+  FhHeap* fhHeap = fhHeapAt(heap);
+  if (fhHeap != NULL && (u8*)start == fhHeap->end && (u8*)end > fhHeap->end) {
+    fhHeap->end = (u8*)end;
+  }
+}
+s32 OSCheckHeap(OSHeapHandle heap) { return fhHeapAt(heap) != NULL ? 1 : 0; }
+u32 OSReferentSize(void* ptr) {
+  for (int i = 0; i < FH_MAX_HEAPS; i++) {
+    if (sHeaps[i].valid && sHeaps[i].lastPtr == (u8*)ptr) {
+      return sHeaps[i].lastSize;
+    }
+  }
   return 0;
+}
+void OSFreeToHeap(OSHeapHandle heap, void* ptr) {
+  FhHeap* fhHeap = fhHeapAt(heap);
+  if (fhHeap != NULL && ptr != NULL && (u8*)ptr == fhHeap->lastPtr) {
+    fhHeap->pos = (u8*)ptr;
+    fhHeap->lastPtr = NULL;
+    fhHeap->lastSize = 0;
+  }
+}
+void* OSAllocFixed(void* rstart, void* rend) {
+  u8* start = (u8*)(((uintptr_t)rstart + 31u) & ~(uintptr_t)31u);
+  if (start < sArenaLo || rend == NULL || (u8*)rend < start || (u8*)rend > sArenaHi) {
+    return NULL;
+  }
+  sArenaLo = (u8*)(((uintptr_t)rend + 31u) & ~(uintptr_t)31u);
+  return start;
 }
 OSHeapHandle OSSetCurrentHeap(OSHeapHandle heap) {
   OSHeapHandle previous = __OSCurrHeap;
@@ -91,14 +158,19 @@ OSHeapHandle OSSetCurrentHeap(OSHeapHandle heap) {
   return previous;
 }
 void* OSAllocFromHeap(OSHeapHandle heap, u32 size) {
+  FhHeap* fhHeap = fhHeapAt(heap < 0 ? 0 : heap);
   u8* result;
-  (void)heap;
-  size = (size + 31u) & ~31u;
-  if (sHeapPos + size > sHeapEnd) {
+  if (fhHeap == NULL || size > 0xffffffe0u) {
     return 0;
   }
-  result = sHeapPos;
-  sHeapPos += size;
+  size = (size + 31u) & ~31u;
+  if (size > (u32)(fhHeap->end - fhHeap->pos)) {
+    return 0;
+  }
+  result = fhHeap->pos;
+  fhHeap->pos += size;
+  fhHeap->lastPtr = result;
+  fhHeap->lastSize = size;
   return result;
 }
 

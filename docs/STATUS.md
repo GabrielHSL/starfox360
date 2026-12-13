@@ -158,7 +158,8 @@
 - `[~]` Vertex streams/texturas usam buffers XSDK e sincronização de cache no caminho gráfico implementado.
 
 ### Pendentes ou adiadas
-- `[ ]` Validar/aperfeiçoar heaps, liberar memória, limites, mapas grandes, corrupção e vazamentos; heap atual não é freeable.
+- `[~]` Heaps em `runtime_stub.c`: até 8 heaps independentes (antes o handle era ignorado e criar um heap clobberava o anterior), `OSFreeToHeap` libera o último bloco, `OSDestroyHeap`/`OSAddToHeap`/`OSCheckHeap`/`OSReferentSize`/`OSAllocFixed` implementados e overflow de tamanho barrado. Sem headers por alocação (o `mmInit` calcula a arena com folga de ~0x1a0 bytes); frees fora de ordem continuam vazando porque o bump allocator não reutiliza buracos.
+- `[ ]` Validar limites/mapas grandes e detectar corrupção/vazamentos no console.
 - `[ ]` Auditar alocações/alinhamento GPU, memória física, tiled layout e endianness para todos os recursos.
 - `[ ]` Validar semáforos, mutexes, queues, threads, alarms, stopwatches e reset/pause.
 - `[→]` O backlog original não registra motivo específico para esse grupo ter ficado depois dos marcos de boot/GX; permanece sem validação host/console.
