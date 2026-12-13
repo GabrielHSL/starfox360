@@ -74,6 +74,7 @@ if (XSDK)
             port/src/xsdk/gx_state.c
             port/src/xsdk/gx_capture.c
             port/src/xsdk/gx_matrix.c
+            port/src/xsdk/gx_attributes.c
             port/src/xsdk/dvd_fs.c
             port/src/xsdk/game_boot_diag.c
             port/src/xsdk/runtime_stub.c

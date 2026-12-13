@@ -83,3 +83,7 @@ void fhGXCaptureStats(void) {
 u32 fhGXCaptureVertexCount(void) {
   return sVertexCount;
 }
+
+u32 fhGXCaptureVtxFmt(void) {
+  return (u32)sVtxFmt;
+}

@@ -88,4 +88,5 @@
 - **GX frame bridge mínimo:** criado `port/src/xsdk/gx_frame.c` e ligado aos GX `GXSetCopyClear`, `GXSetViewport`, `GXCopyDisp` e `GXFlush`. O bridge abre target, resolve o framebuffer e chama o swap XSDK; vértices, texturas e TEV continuam no-op nesta etapa.
 - **GX state bridge:** criado `port/src/xsdk/gx_state.c` e ligado aos GX `GXSetViewport`, `GXSetCullMode`, `GXSetZMode` e `GXSetBlendMode`, mapeando viewport, raster, depth/stencil e blend para o XSDK; build/linkcheck passaram.
 - **GX vertex capture:** criado `port/src/xsdk/gx_capture.c` para capturar posição XYZ, cor RGBA, UV, contagem de vértices/primitivas e logs por `GXFlush`; o draw PM4 ainda será implementado no próximo incremento.
-- **GX matrix capture:** criado `port/src/xsdk/gx_matrix.c` para guardar até 16 matrizes de posição, a matriz current e projection, aplicando grupos de constants em `GXFlush`; shaders PM4 ainda não estão carregados.
+- **GX matrix capture:** criado `port/src/xsdk/gx_matrix.c` para guardar até 16 matrizes de posição, a matriz current e projection, aplicando grupos of constants em `GXFlush`; shaders PM4 ainda não estão carregados.
+- **GX vertex attributes:** criado `port/src/xsdk/gx_attributes.c` para capturar `GXSetVtxDesc`, `GXSetVtxAttrFmt` e `GXSetArray`; o bridge registra direct/indexed attributes por format e passa no build/linkcheck.

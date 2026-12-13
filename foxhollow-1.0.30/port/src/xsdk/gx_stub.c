@@ -2,13 +2,16 @@
 #include "xsdk_gx_frame.h"
 #include "xsdk_gx_capture.h"
 #include "xsdk_gx_matrix.h"
+#include "xsdk_gx_attributes.h"
 
 void GXBegin(GXPrimitive type, GXVtxFmt vtxfmt, u16 nverts) {
   fhGXCaptureBegin(type, vtxfmt, nverts);
 }
 void GXBeginDisplayList(void* list, u32 size) {}
 void GXCallDisplayList(const void* list, u32 nbytes) {}
-void GXClearVtxDesc(void) {}
+void GXClearVtxDesc(void) {
+  fhGXAttributesInit();
+}
 void GXColor1x16(u16 index) {}
 void GXColor4u8(u8 r, u8 g, u8 b, u8 a) {
   fhGXCaptureColor(r, g, b, a);
@@ -27,6 +30,7 @@ void GXFlush(void) {
   fhGXMatrixApplyConstants();
   fhGXFrameStats();
   fhGXCaptureStats();
+  fhGXAttributesStats((GXVtxFmt)fhGXCaptureVtxFmt());
 }
 void GXGetFifoPtrs(GXFifoObj* fifo, void** readPtr, void** writePtr) {}
 void GXGetGPStatus(GXBool* overhi, GXBool* underlow, GXBool* readIdle, GXBool* cmdIdle, GXBool* brkpt) {}
@@ -39,6 +43,7 @@ GXFifoObj* GXInit(void* base, u32 size) {
   (void)base;
   (void)size;
   fhGXMatrixInit();
+  fhGXAttributesInit();
   return 0;
 }
 void GXInitFifoBase(GXFifoObj* fifo, void* base, u32 size) {}
@@ -85,7 +90,9 @@ void GXPosition3s16(s16 x, s16 y, s16 z) {
 }
 void GXSetAlphaCompare(GXCompare comp0, u8 ref0, GXAlphaOp op, GXCompare comp1, u8 ref1) {}
 void GXSetAlphaUpdate(GXBool update_enable) {}
-void GXSetArray(GXAttr attr, const void* data, u32 size, u8 stride, bool le) {}
+void GXSetArray(GXAttr attr, const void* data, u32 size, u8 stride, bool le) {
+  fhGXSetArray(attr, data, size, stride, le);
+}
 void GXSetBlendMode(GXBlendMode type, GXBlendFactor src_factor, GXBlendFactor dst_factor, GXLogicOp op) {
   fhGXApplyBlend(type, src_factor, dst_factor, op);
 }
@@ -159,8 +166,12 @@ void GXSetViewport(f32 left, f32 top, f32 wd, f32 ht, f32 nearz, f32 farz) {
   fhGXApplyViewport(left, top, wd, ht, nearz, farz);
 }
 void GXSetViewportJitter(f32 left, f32 top, f32 wd, f32 ht, f32 nearz, f32 farz, u32 field) {}
-void GXSetVtxAttrFmt(GXVtxFmt vtxfmt, GXAttr attr, GXCompCnt cnt, GXCompType type, u8 frac) {}
-void GXSetVtxDesc(GXAttr attr, GXAttrType type) {}
+void GXSetVtxAttrFmt(GXVtxFmt vtxfmt, GXAttr attr, GXCompCnt cnt, GXCompType type, u8 frac) {
+  fhGXSetVtxAttrFmt(vtxfmt, attr, cnt, type, frac);
+}
+void GXSetVtxDesc(GXAttr attr, GXAttrType type) {
+  fhGXSetVtxDesc(attr, type);
+}
 void GXSetZCompLoc(GXBool before_tex) {}
 void GXSetZMode(GXBool compare_enable, GXCompare func, GXBool update_enable) {
   fhGXApplyZMode(compare_enable, func, update_enable);
