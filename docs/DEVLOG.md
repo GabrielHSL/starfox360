@@ -54,6 +54,12 @@
 - **Validação:** `tools/xsdk_linkcheck.sh` faz link `--whole-archive` de `libgame.a` + `foxhollow_port` + `musyx` + `libxsdk.a`; resultado **0 símbolos indefinidos** (`build-xsdk/linkcheck`, ~25 MB ELF). O `.xex` de bring-up segue em 528 KB.
 - **Próximo passo (Marco 3):** entrypoint XSDK chamando `gameMain`, DVD/ISO real, GX→PM4 e áudio XAudio.
 
+## [2026-12-12] Reconciliacao do STATUS e seed do MCP memory
+- **Problema:** o commit `9b66314` sobrescreveu `docs/STATUS.md` com um estado antigo ("Marco 1", "nenhuma alteracao"), contradizendo o historico (commits `2c1fd2a`/`2d96fc6`) e o `docs/DEVLOG.md`.
+- **Acao:** `docs/STATUS.md` restaurado para o estado real (Marco 2 concluido, link completo com 0 simbolos indefinidos) e acrescentado das notas de ambiente (MCP `memory`, `scripts/build_errors.sh`).
+- **Validacao:** `foxhollow-1.0.30/tools/xsdk_linkcheck.sh` reexecutado com sucesso (`build-xsdk/linkcheck`, 0 indefinidos).
+- **MCP memory:** criadas 8 entidades (Projeto, Toolchain, Build, Endianness, Stubs, Marco 2, Proximo marco 3, Config MCP) e 9 relacoes em `.opencode/memory.json` (ignorado no Git), para reduzir releitura de arquivos grandes nas proximas sessoes.
+
 ## [2026-12-12] Configuracao de MCP e economia de tokens para OpenCode
 - **Arquivos criados/atualizados:** `.opencode/opencode.json`, `scripts/build_errors.sh`, `.gitignore`, `AGENTS.md`, `docs/STATUS.md`.
 - **Decisoes tomadas:**
