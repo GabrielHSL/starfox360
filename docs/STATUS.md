@@ -70,6 +70,7 @@
 - O executável completo (`build-xsdk/foxhollow.xex`, ~73.9 MB) linka `libgame.a`, `foxhollow_port`, `musyx` e `libxsdk.a` (linkcheck com 0 símbolos indefinidos).
 - O runtime XSDK final usa `dvd_fs.c`; `dvd_iso.c` permanece disponível somente como backend legado de teste/host.
 - GOD/CON/PIRS não são gerados pelo SDK atual; a entrega inicial será uma pasta com `default.xex` lançável por Aurora/FSD.
+- **Pósfácio de distribuição (depois da conclusão técnica):** criar uma release com código-fonte, scripts de extração e compilação e instruções para que usuários Linux forneçam sua própria ISO, gerem o XEX e montem a pasta lançável. Nenhum asset da ISO será distribuído pelo repositório.
 
 ## Próxima ação imediata (Marco 3)
 
