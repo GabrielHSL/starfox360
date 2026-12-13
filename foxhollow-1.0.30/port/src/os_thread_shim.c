@@ -2,18 +2,88 @@
 #include <dolphin/vi.h>
 #include "shim_log.h"
 
+#ifdef __XSDK__
+#include <string.h>
+#include <xsdk/kernel.h>
+#include <xsdk/thread.h>
+
+typedef struct {
+  OSThread* thread;
+  void* (*func)(void*);
+  void* param;
+  HANDLE handle;
+  int used;
+} FhThreadSlot;
+
+static FhThreadSlot sThreadSlots[8];
+#endif
+
 static OSThread sMainThread = { .state = OS_THREAD_STATE_RUNNING };
 static OSThread* sCurrentThread = &sMainThread;
 static int sPumping;
 
+#ifdef __XSDK__
+static uint32_t fhThreadEntry(void* context) {
+  FhThreadSlot* slot = (FhThreadSlot*)context;
+  sCurrentThread = slot->thread;
+  slot->thread->state = OS_THREAD_STATE_RUNNING;
+  slot->thread->val = slot->func(slot->param);
+  slot->thread->state = OS_THREAD_STATE_MORIBUND;
+  slot->used = 0;
+  return 0;
+}
+#endif
+
 BOOL OSCreateThread(OSThread* thread, void* (*func)(void*), void* param, void* stack, u32 stackSize, s32 priority, u16 attributes) {
+#ifdef __XSDK__
+  FhThreadSlot* slot = NULL;
+  if (thread == NULL || func == NULL) {
+    return 0;
+  }
+  for (int i = 0; i < 8; i++) {
+    if (!sThreadSlots[i].used) {
+      slot = &sThreadSlots[i];
+      break;
+    }
+  }
+  if (slot == NULL) {
+    return 0;
+  }
+  memset(thread, 0, sizeof(*thread));
+  thread->state = OS_THREAD_STATE_READY;
+  thread->attr = attributes;
+  thread->priority = priority;
+  thread->base = priority;
+  thread->stackBase = (u8*)stack;
+  thread->stackEnd = stack != NULL ? (u8*)stack + stackSize : NULL;
+  slot->thread = thread;
+  slot->func = func;
+  slot->param = param;
+  slot->used = 1;
+  if (!NT_SUCCESS(xsdk_thread_create(&slot->handle, stackSize, fhThreadEntry, slot))) {
+    slot->used = 0;
+    return 0;
+  }
+  return 1;
+#else
   (void)func; (void)param; (void)stack; (void)stackSize; (void)priority; (void)attributes;
   FH_STUB_ONCE("OSCreateThread (thread not started; single-threaded port)");
   if (thread) {
     sCurrentThread = thread;
   }
   return 1;
+#endif
 }
+
+#ifdef __XSDK__
+void OSExitThread(void* val) {
+  if (sCurrentThread != NULL) {
+    sCurrentThread->val = val;
+    sCurrentThread->state = OS_THREAD_STATE_MORIBUND;
+  }
+  ExTerminateThread(0);
+}
+#endif
 
 s32 OSResumeThread(OSThread* thread) {
   (void)thread;
