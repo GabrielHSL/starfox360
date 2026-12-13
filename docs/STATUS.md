@@ -62,12 +62,13 @@
 - `gx_stub.c` não renderiza: todo o GX é no-op. Falta o backend GX→`xsdk/gpu.h` (PM4).
 - CARD/AI/PAD/THP continuam stubs: sem save, áudio, input ou vídeo THP.
 - `zlb` não descomprime (assets `.zlb` ainda não abrem).
-- `src/xsdk_main.c` ainda é o bring-up; **`gameMain` não é chamado** (jogo não roda de fato).
+- `src/xsdk_main.c` integrado: executa probe de disco e de DVD, e chama `gameMain(argc, argv)` quando a ISO está presente (ou pode ser bypassado via `game:\\foxhollow_probe.txt`).
+- O executável completo (`build-xsdk/foxhollow.xex`) linka com `libgame.a`, `foxhollow_port`, `musyx` e `libxsdk.a` (linkcheck com 0 símbolos indefinidos).
 - O probe de DVD depende da ISO estar em `game:\` (ou caminho configurado); não há verificação de partição múltipla.
 
 ## Próxima ação imediata (Marco 3)
 
-1. Criar entrypoint XSDK equivalente a `src/main.c` que chama `gameMain(argc, argv)` e config sem Aurora/SDL.
+1. Estabilizar a inicialização do jogo dentro de `gameMain` e acompanhar logs no console físico (`game:\\xsdk_test.log` / `game:\\foxhollow.log`).
 2. Portar GX para `xsdk/gpu.h` (PM4): começar por vertex/tev/estado e um present simples (`xsdk/display.h`/`present.h`).
 3. Conectar `port/src/musyx_output.c` a `XAudioRegisterRenderDriverClient`/`XAudioSubmitRenderDriverFrame`.
 4. Ligar PAD ao input do SDK e VI à apresentação; medir desempenho no console físico (`game:\foxhollow.log`).
