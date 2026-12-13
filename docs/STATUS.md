@@ -2,10 +2,10 @@
 
 - **Última atualização:** 2026-12-13
 - **Marco atual:** Marco 4 (nova operação GX) — spike de migração aurora-xenon/vulkan4xenon iniciado.
-- **Próxima ação (Marco 4A):** clonar xenosworks/xsdk em `refs/` e diffar headers vs openpak (drift dimensionado: vulkan4xenon parou em `XSDK_XSC_VERTEX_BASE`); decidir base do SDK (trocar vs backportar) e compilar `libvulkan4xenon.a` + aurora-xenon isolados, sem tocar no caminho PM4 atual.
-- **Ambiente:** Linux Mint; toolchain `~/xsdk-gcc`; SDK `~/tools/x360-sdk` (openpak); branch `main`; referências em `refs/` (gitignored).
-- **Build XSDK:** `cd foxhollow-1.0.30 && cmake -S . -B build-xsdk -DCMAKE_TOOLCHAIN_FILE=$HOME/tools/x360-sdk/cmake/xsdk.cmake && cmake --build build-xsdk`
-- **Validação:** build XSDK e linkcheck whole-archive passam; 0 símbolos indefinidos (`link ok`, XEX 8,1 MB, TITLE_ID `0x53464158` "SFAX").
+- **Próxima ação (Marco 4A):** compilar aurora-xenon + glslang-xenon isolados contra `~/tools/x360-sdk-xen` (clones em `refs/aurora-xenon`@`2b5dc01`, glslang-xenon, SDL-xenon; `libvulkan4xenon.a` já compila inteiro); depois 4B (troca do GX). PM4 segue intacto como andaime/fallback.
+- **Ambiente:** Linux Mint; toolchain `~/xsdk-gcc`; SDK ativo `~/tools/x360-sdk-xen` (xenosworks `9e6de98`, lado a lado; openpak `~/tools/x360-sdk` preservado p/ reconstruir alpha18); branch `main`; referências em `refs/` (gitignored).
+- **Build XSDK:** `cd foxhollow-1.0.30 && cmake -S . -B build-xsdk-xen -DCMAKE_TOOLCHAIN_FILE=$HOME/tools/x360-sdk-xen/cmake/xsdk.cmake && cmake --build build-xsdk-xen` (fallback openpak: `build-xsdk` + `FH_BUILD_DIR=build-xsdk XSDK_DIR=$HOME/tools/x360-sdk tools/xsdk_linkcheck.sh`)
+- **Validação:** build contra SDK xen e linkcheck whole-archive passam sem mudança de código; 0 indefinidos (`link ok`, XEX 4,1 MB, TITLE_ID `0x53464158` "SFAX"); XEX openpak alpha18 intacto (`build-xsdk`, md5 `8329a00d…`).
 - **Legenda:** `[x]` concluída; `[~]` parcial; `[ ]` pendente; `[→]` adiada, com motivo. Histórico detalhado em `docs/DEVLOG.md`. Logs físicos em `foxhollow-1.0.30/Builds/logs/alpha<N>/`.
 
 ## Marco 1 — CMake + Build Base `[x]`
@@ -20,7 +20,7 @@
 
 ## Marco 4 — Vídeo e GX: MIGRAÇÃO para aurora-xenon/vulkan4xenon `[~]` (nova operação)
 - Contexto: o backend PM4 manual (captura→vertex stream→shaders do demo) provou boot/present/fences mas **não rasteriza o jogo** após 18 builds (draw-sync, ARQ, resolve, tile, transform e z corrigidos um a um; PPM segue só cor de clear). Decisão 2026-12-13: aposentar o PM4 como andaime e migrar para o Aurora GX completo via vulkan4xenon (padrão dusklight, mesmo xsdk; refs em `refs/dusklight-xenon`).
-- **4A — Spike/toolchain:** resolver o drift openpak↔xenosworks (`XSDK_XSC_VERTEX_BASE` etc.: clonar xenosworks/xsdk, diffar headers, decidir base única do SDK); compilar `libvulkan4xenon.a`, glslang-xenon e aurora-xenon isolados; spike atual parou em `shader.c:117` após 7 arquivos OK.
+- **4A — Spike/toolchain `[~]`:** drift dimensionado (headers xen = superset aditivo do openpak; backport inviável — faltam `xsdk_shader_link`/`xsdk_xsc_link`/`xsdk_gpu_set_targets_samples` etc. e o layout novo de `XsdkShader`); decisão 2026-12-13: base **xenosworks lado a lado** em `~/tools/x360-sdk-xen` (openpak preservado). `libxsdk.a` xen e `libvulkan4xenon.a` compilam inteiros (gate `doloop_check`/bdnz contornado no build local — só performance; toolchain patcheado fica opcional). Falta: aurora-xenon + glslang-xenon isolados.
 - **4B — Integração:** substituir `gx_stub/gx_capture/gx_state/gx_matrix/gx_attributes/gx_vertex_stream/gx_texture/gx_tev/gx_draw/gx_frame/gx_pm4_demo` pela inicialização/chamadas do Aurora-xenon; manter intactos áudio (fix ARQ), DVD, input, saves, threads e telemetria já provados.
 - **4C — Primeira imagem (título):** validar no hardware a tela de loading/título via pipeline Aurora (TEV/lighting/DL reais substituem os ~70 no-ops atuais); usar captura PPM do dusklight como evidência visual.
 - **4D — Fidelidade de cena:** formatos tiled restantes, EFB/MSAA se aplicável, pack de shaders pré-compilados no PC (evitar compilação no console), widescreen/modo de exibição real.

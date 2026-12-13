@@ -2,8 +2,8 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-build="${root}/build-xsdk"
-sdk="${HOME}/tools/x360-sdk"
+build="${FH_BUILD_DIR:-${root}/build-xsdk-xen}"
+sdk="${XSDK_DIR:-${HOME}/tools/x360-sdk-xen}"
 gcc="${HOME}/xsdk-gcc/bin/powerpc-xsdk-elf-gcc"
 out="${build}/linkcheck"
 
