@@ -59,7 +59,15 @@ void GXFlush(void) {
   fhGXTevStats();
   fhGXDrawSubmit();
 }
-void GXGetFifoPtrs(GXFifoObj* fifo, void** readPtr, void** writePtr) {}
+void GXGetFifoPtrs(GXFifoObj* fifo, void** readPtr, void** writePtr) {
+  (void)fifo;
+  if (readPtr != NULL) {
+    *readPtr = NULL;
+  }
+  if (writePtr != NULL) {
+    *writePtr = NULL;
+  }
+}
 void GXGetGPStatus(GXBool* overhi, GXBool* underlow, GXBool* readIdle, GXBool* cmdIdle, GXBool* brkpt) {}
 void GXGetScissor(u32* left, u32* top, u32* wd, u32* ht) {}
 u32 GXGetTexBufferSize(u16 width, u16 height, u32 format, GXBool mipmap, u8 max_lod) {
@@ -153,7 +161,10 @@ GXFifoObj* GXInit(void* base, u32 size) {
   fhGXTextureInit();
   fhGXTevInit();
   (void)fhGXPM4DemoInit();
-  return 0;
+  {
+    static GXFifoObj sFifo;
+    return &sFifo;
+  }
 }
 void GXInitFifoBase(GXFifoObj* fifo, void* base, u32 size) {}
 void GXInitLightAttn(GXLightObj* lt_obj, f32 a0, f32 a1, f32 a2, f32 k0, f32 k1, f32 k2) {}
