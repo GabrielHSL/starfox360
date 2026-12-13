@@ -64,7 +64,7 @@
 
 ## Marco 11 — Estabilização no Console `[ ]`
 - `[x]` Diagnóstico de boot por fases; `[~]` triângulo PM4 exibido no hardware.
-- `[ ]` Boot completo/`init()`/game loop, crashes por fase (DVD/MM/GPU/áudio/PAD/ZLB), teste 30 min, mapas, save/load, streams.
+- `[ ]` Boot completo/`init()`/game loop, crashes por fase (DVD/MM/GPU/áudio/PAD/ZLB), teste 30 min, mapas, save/load, streams. Preparação: `docs/04_MARCO11_PREP.md` (fases de boot, inventário dos 70 GX no-op por categoria, roteiro 30 min); overflow de `textureAlloc` via `GXGetTexBufferSize`=0 já corrigido no host.
 
 ## Marco 12 — Otimização e Release `[~]`
 - `[x]` Scripts de extração/empacotamento/validação; build XEX reproduzível no host.
