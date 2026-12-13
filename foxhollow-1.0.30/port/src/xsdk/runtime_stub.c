@@ -43,6 +43,8 @@ static s16 sMusyxPcm[FH_XAUDIO_CHANNELS * FH_XAUDIO_FRAME_SAMPLES];
 static float *sMusyxFrame;
 
 static void fhAIStreamMix(float* frame);
+static void fhAIDmaMix(float* frame);
+static void fhMusyxDmaCallback(void);
 
 static void fhMusyxEnter(void) { RtlEnterCriticalSection(&sMusyxLock); }
 static void fhMusyxLeave(void) { RtlLeaveCriticalSection(&sMusyxLock); }
@@ -65,6 +67,7 @@ static void fhMusyxRenderFrame(const uint32_t *context) {
     memset(sMusyxFrame, 0, FH_XAUDIO_CHANNELS * FH_XAUDIO_FRAME_SAMPLES * sizeof(float));
   }
   fhAIStreamMix(sMusyxFrame);
+  fhAIDmaMix(sMusyxFrame);
   (void)XAudioSubmitRenderDriverFrame(driver, sMusyxFrame);
 }
 
@@ -280,6 +283,60 @@ static void fhAIStreamMix(float* frame) {
     *leftOut = leftMixed > 1.0f ? 1.0f : leftMixed < -1.0f ? -1.0f : leftMixed;
     *rightOut = rightMixed > 1.0f ? 1.0f : rightMixed < -1.0f ? -1.0f : rightMixed;
     sAIStreamBlockPos++;
+    produced++;
+  }
+}
+
+static uintptr_t sAIDmaActiveAddr;
+static u32 sAIDmaActiveLength;
+static float sAIDmaResamplePos;
+
+static void fhAIDmaMix(float* frame) {
+  u32 produced = 0;
+  u32 refills = 0;
+  if (!sAIDmaEnabled || sAIDmaCallback == NULL || sAIDmaCallback == fhMusyxDmaCallback) {
+    return;
+  }
+  while (produced < FH_XAUDIO_FRAME_SAMPLES) {
+    const s16* samples = (const s16*)sAIDmaActiveAddr;
+    const u32 frames = sAIDmaActiveLength / 4;
+    float* leftOut;
+    float* rightOut;
+    float leftValue;
+    float rightValue;
+    float leftMixed;
+    float rightMixed;
+    if (sAIDmaActiveAddr == 0 || sAIDmaResamplePos >= (float)frames) {
+      if (refills >= 4) {
+        return;
+      }
+      refills++;
+      sAIDmaCallback();
+      if (!sAIDmaEnabled) {
+        return;
+      }
+      sAIDmaActiveAddr = sAIDmaStartAddr;
+      sAIDmaActiveLength = sAIDmaLength;
+      sAIDmaResamplePos = 0.0f;
+      continue;
+    }
+    {
+      const u32 index = (u32)sAIDmaResamplePos;
+      const float frac = sAIDmaResamplePos - (float)index;
+      leftValue = (float)samples[index * 2];
+      rightValue = (float)samples[index * 2 + 1];
+      if (index + 1 < frames && frac > 0.0f) {
+        leftValue += ((float)samples[index * 2 + 2] - leftValue) * frac;
+        rightValue += ((float)samples[index * 2 + 3] - rightValue) * frac;
+      }
+    }
+    leftOut = &frame[produced];
+    rightOut = &frame[FH_XAUDIO_FRAME_SAMPLES + produced];
+    leftMixed = *leftOut + leftValue / 32768.0f;
+    rightMixed = *rightOut + rightValue / 32768.0f;
+    *leftOut = leftMixed > 1.0f ? 1.0f : leftMixed < -1.0f ? -1.0f : leftMixed;
+    *rightOut = rightMixed > 1.0f ? 1.0f : rightMixed < -1.0f ? -1.0f : rightMixed;
+    sAIDmaResamplePos += 2.0f / 3.0f;
     produced++;
   }
 }
@@ -588,6 +645,8 @@ void fhMusyxConfigure(void) {
   }
   sMusyxReady = 1;
 }
+static void fhMusyxDmaCallback(void) {}
+
 void fhMusyxStartOutput(void) {
   const XAUDIO_RENDER_DRIVER_CLIENT client = {fhMusyxRenderFrame, 0};
   if (!sMusyxReady || __atomic_load_n(&sMusyxDriver, __ATOMIC_ACQUIRE)) {
@@ -600,9 +659,17 @@ void fhMusyxStartOutput(void) {
     return;
   }
   __atomic_store_n(&sMusyxDriver, driver, __ATOMIC_RELEASE);
+  if (sAIDmaCallback == NULL) {
+    AIRegisterDMACallback(fhMusyxDmaCallback);
+  }
+  AIStartDMA();
   xsdk_log_write("audio: XAudio renderer active driver=%u", (unsigned)driver);
 }
 void fhMusyxStopOutput(void) {
+  if (sAIDmaCallback == fhMusyxDmaCallback) {
+    AIRegisterDMACallback(NULL);
+  }
+  AIStopDMA();
   uint32_t driver = __atomic_exchange_n(&sMusyxDriver, 0, __ATOMIC_ACQ_REL);
   if (driver && XAudioUnregisterRenderDriverClient(driver) != ERROR_SUCCESS) {
     xsdk_log_write("audio: XAudio client unregistration failed driver=%u", (unsigned)driver);
