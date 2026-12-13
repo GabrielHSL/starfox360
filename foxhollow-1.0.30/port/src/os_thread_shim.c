@@ -157,6 +157,54 @@ void OSYieldThread(void) {
   }
 #endif
 }
+BOOL OSIsThreadSuspended(OSThread* thread) { return thread != NULL && thread->suspend > 0; }
+BOOL OSIsThreadTerminated(OSThread* thread) {
+  return thread != NULL && thread->state == OS_THREAD_STATE_MORIBUND;
+}
+BOOL OSSetThreadPriority(OSThread* thread, OSPriority priority) {
+  if (thread == NULL) {
+    return 0;
+  }
+  thread->priority = priority;
+  thread->base = priority;
+  return 1;
+}
+s32 OSGetThreadPriority(OSThread* thread) { return thread != NULL ? thread->priority : -1; }
+BOOL OSJoinThread(OSThread* thread, void** val) {
+  if (thread == NULL || thread->state == OS_THREAD_STATE_MORIBUND) {
+    if (thread != NULL && val != NULL) {
+      *val = thread->val;
+    }
+    return thread != NULL;
+  }
+#ifdef __XSDK__
+  for (int i = 0; i < 8; i++) {
+    if (sThreadSlots[i].thread == thread && sThreadSlots[i].used) {
+      (void)NtWaitForSingleObjectEx(sThreadSlots[i].handle, 0, 0, NULL);
+      break;
+    }
+  }
+#endif
+  if (val != NULL) {
+    *val = thread->val;
+  }
+  return 1;
+}
+void OSDetachThread(OSThread* thread) {
+  if (thread == NULL) {
+    return;
+  }
+  thread->attr |= OS_THREAD_ATTR_DETACH;
+#ifdef __XSDK__
+  for (int i = 0; i < 8; i++) {
+    if (sThreadSlots[i].thread == thread && sThreadSlots[i].used) {
+      (void)NtClose(sThreadSlots[i].handle);
+      sThreadSlots[i].handle = 0;
+      break;
+    }
+  }
+#endif
+}
 void OSSleepThread(OSThreadQueue* queue) {
   OSThread* thread;
   if (sPumping) {
