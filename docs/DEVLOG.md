@@ -42,3 +42,14 @@
   - `libgame.a`: 794 objetos, ~47MB, sem warnings/erros.
   - Link de diagnóstico (`--whole-archive`): 265 símbolos indefinidos, todos de runtime Aurora (GX, DVD, CARD, AI, VI, PAD, OS, AR/ARQ, THP, MAT/VEC, debugger MusyX). Define a ordem dos próximos shims.
 - **Próximo passo:** shims de runtime XSDK e MAT/VEC do Aurora para fechar o link completo.
+
+## [2026-12-12] Marco 2 — Link completo do jogo sob XSDK
+- **MAT/VEC:** adicionados `extern/aurora/lib/dolphin/mtx/{mtx,mtx44,mtxstack,mtxvec,quat,vec}.c` (C puro) ao `foxhollow_port`; resolve `C_MTX*`, `C_VEC*`, `PSVEC*`.
+- **GX:** como o backend Aurora usa C++/WebGPU e a plataforma usa `TARGET_PC`, foi criado `port/src/xsdk/gx_stub.c` com 113 símbolos GX no-op (assinaturas extraídas dos headers `dolphin/gx/*.h`) e `GXNtsc480IntDf`. `port/src/gx_shim.c` (draw sync, `GXNtsc480Prog`, cull swap) continua ativo.
+- **Runtime:** criado `port/src/xsdk/runtime_stub.c`:
+  - Alocador: arena estática de 64 MiB em `.bss` + bump allocator ligado a `OSGetArenaHi/Lo`, `OSInitAlloc`, `OSCreateHeap`, `OSAllocFromHeap`, `OSSetCurrentHeap`, `__OSCurrHeap`.
+  - `OSDisable/Enable/RestoreInterrupts` por contador; `VIWaitForRetrace` incrementa contador; `OSGetTime/OSGetTick` via `KeQuerySystemTime` (evita busy-wait infinito).
+  - Stubs `return 0`/no-op para DVD, CARD, AI, AR/ARQ, VI (exceto retrace), PAD, THP, `fhAIGetDMAStartAddr`, `fhAIPrepareStream`, `fhControls*`, `fhMusyx*`, `fhNoteMapLoaded` e `musyxDebugger*`.
+- **Descoberta:** `dolphin/gx/GXLighting.h` do `port/include` sombreia o do Aurora e declara `GXGetLightAttnK(GXLightObj*, ...)` (não-const); stub ajustado. `ARQRequest`/`ARQCallback` vêm de `<dolphin/arq.h>`.
+- **Validação:** `tools/xsdk_linkcheck.sh` faz link `--whole-archive` de `libgame.a` + `foxhollow_port` + `musyx` + `libxsdk.a`; resultado **0 símbolos indefinidos** (`build-xsdk/linkcheck`, ~25 MB ELF). O `.xex` de bring-up segue em 528 KB.
+- **Próximo passo (Marco 3):** entrypoint XSDK chamando `gameMain`, DVD/ISO real, GX→PM4 e áudio XAudio.

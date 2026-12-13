@@ -62,19 +62,31 @@ if (XSDK)
             port/src/game_data_gen.c
             port/src/game_endian.c
             port/src/game_math_port.c
+            port/src/gx_shim.c
+            port/src/model_anim_joints.c
             port/src/os_font_shim.c
             port/src/os_msg_shim.c
             port/src/os_stopwatch_shim.c
             port/src/os_thread_shim.c
-            port/src/ppc_shim.c)
+            port/src/ppc_shim.c
+            port/src/xsdk/gx_stub.c
+            port/src/xsdk/runtime_stub.c
+            extern/aurora/lib/dolphin/mtx/mtx.c
+            extern/aurora/lib/dolphin/mtx/mtx44.c
+            extern/aurora/lib/dolphin/mtx/mtxstack.c
+            extern/aurora/lib/dolphin/mtx/mtxvec.c
+            extern/aurora/lib/dolphin/mtx/quat.c
+            extern/aurora/lib/dolphin/mtx/vec.c)
     add_library(foxhollow_port STATIC ${FOXHOLLOW_XSDK_PORT_SOURCES})
     target_include_directories(foxhollow_port PUBLIC
             port/include
             port/src
             extern/aurora/include
+            extern/musyx/include
             game/include
             game)
     target_compile_definitions(foxhollow_port PUBLIC AURORA TARGET_PC)
+    target_link_libraries(foxhollow_port PUBLIC musyx)
     target_compile_options(foxhollow_port PRIVATE ${FOXHOLLOW_C_DIALECT_FLAGS} ${FOXHOLLOW_NO_WARN_FLAGS})
 
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS port/compiling.txt)

@@ -1,0 +1,136 @@
+#include <dolphin/gx.h>
+
+void GXBegin(GXPrimitive type, GXVtxFmt vtxfmt, u16 nverts) {}
+void GXBeginDisplayList(void* list, u32 size) {}
+void GXCallDisplayList(const void* list, u32 nbytes) {}
+void GXClearVtxDesc(void) {}
+void GXColor1x16(u16 index) {}
+void GXColor4u8(u8 r, u8 g, u8 b, u8 a) {}
+void GXCopyDisp(void* dest, GXBool clear) {}
+void GXCopyTex(void* dest, GXBool clear) {}
+void GXDrawTorus(f32 rc, u8 numc, u8 numt) {}
+void GXEnableTexOffsets(GXTexCoordID coord, GXBool line_enable, GXBool point_enable) {}
+u32 GXEndDisplayList(void) { return 0; }
+void GXFlush(void) {}
+void GXGetFifoPtrs(GXFifoObj* fifo, void** readPtr, void** writePtr) {}
+void GXGetGPStatus(GXBool* overhi, GXBool* underlow, GXBool* readIdle, GXBool* cmdIdle, GXBool* brkpt) {}
+void GXGetScissor(u32* left, u32* top, u32* wd, u32* ht) {}
+u32 GXGetTexBufferSize(u16 width, u16 height, u32 format, GXBool mipmap, u8 max_lod) { return 0; }
+GXTexFmt GXGetTexObjFmt(const GXTexObj* tex_obj) { return 0; }
+u16 GXGetTexObjHeight(const GXTexObj* tex_obj) { return 0; }
+u16 GXGetTexObjWidth(const GXTexObj* tex_obj) { return 0; }
+GXFifoObj* GXInit(void* base, u32 size) { return 0; }
+void GXInitFifoBase(GXFifoObj* fifo, void* base, u32 size) {}
+void GXInitLightAttn(GXLightObj* lt_obj, f32 a0, f32 a1, f32 a2, f32 k0, f32 k1, f32 k2) {}
+void GXInitLightAttnA(GXLightObj* lt_obj, f32 a0, f32 a1, f32 a2) {}
+void GXInitLightAttnK(GXLightObj* lt_obj, f32 k0, f32 k1, f32 k2) {}
+void GXInitLightColor(GXLightObj* lt_obj, GXColor color) {}
+void GXInitLightDir(GXLightObj* lt_obj, f32 nx, f32 ny, f32 nz) {}
+void GXInitLightDistAttn(GXLightObj* lt_obj, f32 ref_distance, f32 ref_brightness, GXDistAttnFn dist_func) {}
+void GXInitLightPos(GXLightObj* lt_obj, f32 x, f32 y, f32 z) {}
+void GXInitLightSpot(GXLightObj* lt_obj, f32 cutoff, GXSpotFn spot_func) {}
+void GXInitSpecularDir(GXLightObj* lt_obj, f32 nx, f32 ny, f32 nz) {}
+void GXInitTexObj(GXTexObj* obj, const void* data, u16 width, u16 height, GXTexFmt format, GXTexWrapMode wrapS,
+                  GXTexWrapMode wrapT, GXBool mipmap) {}
+void GXInitTexObjLOD(GXTexObj* obj, GXTexFilter min_filt, GXTexFilter mag_filt, f32 min_lod, f32 max_lod, f32 lod_bias,
+                     GXBool bias_clamp, GXBool do_edge_lod, GXAnisotropy max_aniso) {}
+void GXInitTexObjUserData(GXTexObj* obj, void* user_data) {}
+void GXInvalidateTexAll() {}
+void GXInvalidateVtxCache(void) {}
+void GXLoadLightObjImm(GXLightObj* lt_obj, GXLightID light) {}
+void GXLoadNrmMtxImm(const void* mtx, u32 id) {}
+void GXLoadPosMtxImm(const void* mtx, u32 id) {}
+void GXLoadTexMtxImm(const void* mtx, u32 id, GXTexMtxType type) {}
+void GXLoadTexObj(GXTexObj* obj, GXTexMapID id) {}
+void GXNormal3f32(f32 x, f32 y, f32 z) {}
+void GXNormal3s8(s8 x, s8 y, s8 z) {}
+void GXPeekZ(u16 x, u16 y, u32* z) {}
+void GXPixModeSync(void) {}
+void GXPosition1x16(u16 index) {}
+void GXPosition1x8(u8 index) {}
+void GXPosition3f32(f32 x, f32 y, f32 z) {}
+void GXPosition3s16(s16 x, s16 y, s16 z) {}
+void GXSetAlphaCompare(GXCompare comp0, u8 ref0, GXAlphaOp op, GXCompare comp1, u8 ref1) {}
+void GXSetAlphaUpdate(GXBool update_enable) {}
+void GXSetArray(GXAttr attr, const void* data, u32 size, u8 stride, bool le) {}
+void GXSetBlendMode(GXBlendMode type, GXBlendFactor src_factor, GXBlendFactor dst_factor, GXLogicOp op) {}
+void GXSetChanAmbColor(GXChannelID chan, GXColor amb_color) {}
+void GXSetChanCtrl(GXChannelID chan, GXBool enable, GXColorSrc amb_src, GXColorSrc mat_src, u32 light_mask,
+                   GXDiffuseFn diff_fn, GXAttnFn attn_fn) {}
+void GXSetChanMatColor(GXChannelID chan, GXColor mat_color) {}
+void GXSetColorUpdate(GXBool update_enable) {}
+void GXSetCopyClear(GXColor clear_clr, u32 clear_z) {}
+void GXSetCopyFilter(GXBool aa, u8 sample_pattern[12][2], GXBool vf, u8 vfilter[7]) {}
+void GXSetCPUFifo(GXFifoObj* fifo) {}
+void GXSetCullMode(GXCullMode mode) {}
+void GXSetCurrentMtx(u32 id) {}
+void GXSetDispCopyDst(u16 wd, u16 ht) {}
+void GXSetDispCopyGamma(GXGamma gamma) {}
+void GXSetDispCopySrc(u16 left, u16 top, u16 wd, u16 ht) {}
+u32 GXSetDispCopyYScale(f32 vscale) { return 0; }
+void GXSetDither(GXBool dither) {}
+void GXSetFieldMode(GXBool field_mode, GXBool half_aspect_ratio) {}
+void GXSetFog(GXFogType type, f32 startz, f32 endz, f32 nearz, f32 farz, GXColor color) {}
+void GXSetGPFifo(GXFifoObj* fifo) {}
+void GXSetIndTexCoordScale(GXIndTexStageID indStage, GXIndTexScale scaleS, GXIndTexScale scaleT) {}
+void GXSetIndTexMtx(GXIndTexMtxID mtx_sel, const void* offset, s8 scale_exp) {}
+void GXSetIndTexOrder(GXIndTexStageID ind_stage, GXTexCoordID tex_coord, GXTexMapID tex_map) {}
+void GXSetLineWidth(u8 width, GXTexOffset texOffsets) {}
+void GXSetNumChans(u8 nChans) {}
+void GXSetNumIndStages(u8 nIndStages) {}
+void GXSetNumTevStages(u8 nStages) {}
+void GXSetNumTexGens(u8 nTexGens) {}
+void GXSetPixelFmt(GXPixelFmt pix_fmt, GXZFmt16 z_fmt) {}
+void GXSetPointSize(u8 pointSize, GXTexOffset texOffsets) {}
+void GXSetProjection(const void* mtx, GXProjectionType type) {}
+void GXSetScissor(u32 left, u32 top, u32 wd, u32 ht) {}
+void GXSetTevAlphaIn(GXTevStageID stage, GXTevAlphaArg a, GXTevAlphaArg b, GXTevAlphaArg c, GXTevAlphaArg d) {}
+void GXSetTevAlphaOp(GXTevStageID stage, GXTevOp op, GXTevBias bias, GXTevScale scale, GXBool clamp,
+                     GXTevRegID out_reg) {}
+void GXSetTevColor(GXTevRegID id, GXColor color) {}
+void GXSetTevColorIn(GXTevStageID stage, GXTevColorArg a, GXTevColorArg b, GXTevColorArg c, GXTevColorArg d) {}
+void GXSetTevColorOp(GXTevStageID stage, GXTevOp op, GXTevBias bias, GXTevScale scale, GXBool clamp,
+                     GXTevRegID out_reg) {}
+void GXSetTevColorS10(GXTevRegID id, GXColorS10 color) {}
+void GXSetTevDirect(GXTevStageID tev_stage) {}
+void GXSetTevIndirect(GXTevStageID tev_stage, GXIndTexStageID ind_stage, GXIndTexFormat format,
+                      GXIndTexBiasSel bias_sel, GXIndTexMtxID matrix_sel, GXIndTexWrap wrap_s, GXIndTexWrap wrap_t,
+                      GXBool add_prev, GXBool ind_lod, GXIndTexAlphaSel alpha_sel) {}
+void GXSetTevKAlphaSel(GXTevStageID stage, GXTevKAlphaSel sel) {}
+void GXSetTevKColor(GXTevKColorID id, GXColor color) {}
+void GXSetTevKColorSel(GXTevStageID stage, GXTevKColorSel sel) {}
+void GXSetTevOp(GXTevStageID id, GXTevMode mode) {}
+void GXSetTevOrder(GXTevStageID stage, GXTexCoordID coord, GXTexMapID map, GXChannelID color) {}
+void GXSetTevSwapMode(GXTevStageID stage, GXTevSwapSel ras_sel, GXTevSwapSel tex_sel) {}
+void GXSetTevSwapModeTable(GXTevSwapSel table, GXTevColorChan red, GXTevColorChan green, GXTevColorChan blue,
+                           GXTevColorChan alpha) {}
+void GXSetTexCoordGen2(GXTexCoordID dst_coord, GXTexGenType func, GXTexGenSrc src_param, u32 mtx, GXBool normalize,
+                       u32 postmtx) {}
+void GXSetTexCopyDst(u16 wd, u16 ht, GXTexFmt fmt, GXBool mipmap) {}
+void GXSetTexCopySrc(u16 left, u16 top, u16 wd, u16 ht) {}
+void GXSetViewport(f32 left, f32 top, f32 wd, f32 ht, f32 nearz, f32 farz) {}
+void GXSetViewportJitter(f32 left, f32 top, f32 wd, f32 ht, f32 nearz, f32 farz, u32 field) {}
+void GXSetVtxAttrFmt(GXVtxFmt vtxfmt, GXAttr attr, GXCompCnt cnt, GXCompType type, u8 frac) {}
+void GXSetVtxDesc(GXAttr attr, GXAttrType type) {}
+void GXSetZCompLoc(GXBool before_tex) {}
+void GXSetZMode(GXBool compare_enable, GXCompare func, GXBool update_enable) {}
+void GXTexCoord1x16(u16 index) {}
+void GXTexCoord1x8(u8 index) {}
+void GXTexCoord2f32(f32 s, f32 t) {}
+void GXTexCoord2s16(s16 s, s16 t) {}
+void GXTexModeSync(void) {}
+
+void GXGetLightAttnK(GXLightObj* light_, f32* k0, f32* k1, f32* k2) {
+  (void)light_;
+  if (k0 != 0) { *k0 = 0.0f; }
+  if (k1 != 0) { *k1 = 0.0f; }
+  if (k2 != 0) { *k2 = 0.0f; }
+}
+
+void GXSetTevIndRepeat(GXTevStageID tevStage) { (void)tevStage; }
+
+GXRenderModeObj GXNtsc480IntDf = {
+    VI_TVMODE_NTSC_INT, 640, 480, 480, 40, 0, 640, 480, VI_XFBMODE_DF, 0, 0,
+    {{6, 6}, {6, 6}, {6, 6}, {6, 6}, {6, 6}, {6, 6},
+     {6, 6}, {6, 6}, {6, 6}, {6, 6}, {6, 6}, {6, 6}},
+    {8, 8, 10, 12, 10, 8, 8}};
