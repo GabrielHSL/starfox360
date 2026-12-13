@@ -77,7 +77,7 @@ void fhGXFrameClearPresent(void) {
         fwrite(rgb, 1, 3, capture);
       }
       fclose(capture);
-      xsdk_log_write("gx: frame capture game:\\frame600.ppm");
+      xsdk_log_write("gx: frame capture game:\\frame600.ppm clear=0x%08X", (unsigned)sClearARGB);
     }
   }
   xsdk_present_end();

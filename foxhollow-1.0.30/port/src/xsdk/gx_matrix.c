@@ -70,3 +70,8 @@ void fhGXMatrixApplyConstants(void) {
 u32 fhGXMatrixCurrent(void) {
   return sCurrentMatrix;
 }
+
+void fhGXMatrixCurrentPair(float pos[12], float proj[16]) {
+  memcpy(pos, sPosMatrices[sCurrentMatrix], 12 * sizeof(float));
+  memcpy(proj, sProjection, 16 * sizeof(float));
+}

@@ -10,6 +10,25 @@
 #include "xsdk_gx_texture.h"
 #include "xsdk_gx_pm4_demo.h"
 
+void fhGXMatrixCurrentPair(float pos[12], float proj[16]);
+
+static void fhStreamTransform(float position[4], const float posM[12], const float projM[16]) {
+  float view[4];
+  float clip[4];
+  uint32_t i;
+  view[0] = posM[0] * position[0] + posM[1] * position[1] + posM[2] * position[2] + posM[3] * position[3];
+  view[1] = posM[4] * position[0] + posM[5] * position[1] + posM[6] * position[2] + posM[7] * position[3];
+  view[2] = posM[8] * position[0] + posM[9] * position[1] + posM[10] * position[2] + posM[11] * position[3];
+  view[3] = position[3];
+  for (i = 0; i < 4; i++) {
+    clip[i] = projM[i * 4 + 0] * view[0] + projM[i * 4 + 1] * view[1] + projM[i * 4 + 2] * view[2] +
+              projM[i * 4 + 3] * view[3];
+  }
+  for (i = 0; i < 4; i++) {
+    position[i] = clip[i];
+  }
+}
+
 #define FH_GX_STREAM_MAX_VERTICES 65536
 #define FH_GX_STREAM_STRIDE 32
 
@@ -99,6 +118,12 @@ u32 fhGXVertexStreamUploadArrays(u32 vertexCount) {
       position[1] = y;
       position[2] = z;
     }
+    {
+      float posM[12];
+      float projM[16];
+      fhGXMatrixCurrentPair(posM, projM);
+      fhStreamTransform(position, posM, projM);
+    }
     memcpy((void*)&sStream[i * 8], position, 16);
     memcpy((void*)&sStream[i * 8 + 4], color, 16);
   }
@@ -140,6 +165,12 @@ u32 fhGXVertexStreamUploadCapture(void) {
       source = quadIndex[i];
     }
     fhGXCaptureGetVertex(source, position, color, uv);
+    {
+      float posM[12];
+      float projM[16];
+      fhGXMatrixCurrentPair(posM, projM);
+      fhStreamTransform(position, posM, projM);
+    }
     for (j = 0; j < 4; j++) {
       memcpy((void*)&sStream[base + j], &position[j], 4);
     }
