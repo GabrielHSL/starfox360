@@ -63,7 +63,7 @@
 
 ## Limitações conhecidas
 
-- `gx_stub.c` não renderiza: todo o GX é no-op. GPU/apresentação XSDK foram inicializados no entrypoint, mas falta o backend GX→PM4 para converter os estados e draws do jogo.
+- `gx_stub.c` não renderiza: mantém os vértices/TEV no-op. GPU/apresentação XSDK foram inicializados; foi adicionado um primeiro bridge de clear/target/resolve em `gx_frame.c`, ainda sem conversão de vértices/texturas/TEV.
 - CARD/AI/PAD/THP continuam stubs: sem save, áudio, input ou vídeo THP.
 - `zlb` não descomprime (assets `.zlb` ainda não abrem).
 - `src/xsdk_main.c` integrado: executa probe de disco e de DVD, registra argc/argv e chama `gameMain(argc, argv)` quando a ISO está presente (ou pode ser bypassado via `game:\\foxhollow_probe.txt`).

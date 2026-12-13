@@ -1,4 +1,5 @@
 #include <dolphin/gx.h>
+#include "xsdk_gx_frame.h"
 
 void GXBegin(GXPrimitive type, GXVtxFmt vtxfmt, u16 nverts) {}
 void GXBeginDisplayList(void* list, u32 size) {}
@@ -6,12 +7,19 @@ void GXCallDisplayList(const void* list, u32 nbytes) {}
 void GXClearVtxDesc(void) {}
 void GXColor1x16(u16 index) {}
 void GXColor4u8(u8 r, u8 g, u8 b, u8 a) {}
-void GXCopyDisp(void* dest, GXBool clear) {}
+void GXCopyDisp(void* dest, GXBool clear) {
+  (void)dest;
+  if (clear) {
+    fhGXFrameClearPresent();
+  }
+}
 void GXCopyTex(void* dest, GXBool clear) {}
 void GXDrawTorus(f32 rc, u8 numc, u8 numt) {}
 void GXEnableTexOffsets(GXTexCoordID coord, GXBool line_enable, GXBool point_enable) {}
 u32 GXEndDisplayList(void) { return 0; }
-void GXFlush(void) {}
+void GXFlush(void) {
+  fhGXFrameStats();
+}
 void GXGetFifoPtrs(GXFifoObj* fifo, void** readPtr, void** writePtr) {}
 void GXGetGPStatus(GXBool* overhi, GXBool* underlow, GXBool* readIdle, GXBool* cmdIdle, GXBool* brkpt) {}
 void GXGetScissor(u32* left, u32* top, u32* wd, u32* ht) {}
@@ -59,7 +67,9 @@ void GXSetChanCtrl(GXChannelID chan, GXBool enable, GXColorSrc amb_src, GXColorS
                    GXDiffuseFn diff_fn, GXAttnFn attn_fn) {}
 void GXSetChanMatColor(GXChannelID chan, GXColor mat_color) {}
 void GXSetColorUpdate(GXBool update_enable) {}
-void GXSetCopyClear(GXColor clear_clr, u32 clear_z) {}
+void GXSetCopyClear(GXColor clear_clr, u32 clear_z) {
+  fhGXFrameSetClear(clear_clr, clear_z);
+}
 void GXSetCopyFilter(GXBool aa, u8 sample_pattern[12][2], GXBool vf, u8 vfilter[7]) {}
 void GXSetCPUFifo(GXFifoObj* fifo) {}
 void GXSetCullMode(GXCullMode mode) {}
@@ -108,7 +118,13 @@ void GXSetTexCoordGen2(GXTexCoordID dst_coord, GXTexGenType func, GXTexGenSrc sr
                        u32 postmtx) {}
 void GXSetTexCopyDst(u16 wd, u16 ht, GXTexFmt fmt, GXBool mipmap) {}
 void GXSetTexCopySrc(u16 left, u16 top, u16 wd, u16 ht) {}
-void GXSetViewport(f32 left, f32 top, f32 wd, f32 ht, f32 nearz, f32 farz) {}
+void GXSetViewport(f32 left, f32 top, f32 wd, f32 ht, f32 nearz, f32 farz) {
+  (void)left;
+  (void)top;
+  (void)nearz;
+  (void)farz;
+  fhGXFrameSetSize((uint32_t)wd, (uint32_t)ht);
+}
 void GXSetViewportJitter(f32 left, f32 top, f32 wd, f32 ht, f32 nearz, f32 farz, u32 field) {}
 void GXSetVtxAttrFmt(GXVtxFmt vtxfmt, GXAttr attr, GXCompCnt cnt, GXCompType type, u8 frac) {}
 void GXSetVtxDesc(GXAttr attr, GXAttrType type) {}
