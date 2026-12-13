@@ -33,3 +33,5 @@ foxhollow_cache/
 *.swp
 *~
 *.zip
+GEMINI.md
+.gemini/
