@@ -27,3 +27,8 @@ Consulte os guias em `docs/` antes de alterar cada subsistema:
 ## Continuidade e Handoff entre Sessões (Obrigatório)
 1. Sempre leia `docs/STATUS.md` antes de iniciar qualquer alteração de código ou build.
 2. Ao concluir uma etapa, resolver um erro de compilação/linker ou antes de encerrar a sessão, atualize `docs/STATUS.md` com o estado atual (o que compila, erro atual e próxima ação) e registre a decisão técnica em `docs/DEVLOG.md`.
+
+## Economia de Contexto e Uso de MCP
+- Use o MCP `memory` para registrar fatos estaveis e decisoes ja fechadas (ex.: caminhos do `~/xsdk-gcc` e `~/tools/x360-sdk`, stubs criados, regras de endianness) em vez de reler os mesmos arquivos inteiros repetidamente.
+- Evite abrir arquivos grandes completos quando uma busca direcionada ou leitura de trecho resolver.
+- Para saidas longas de compilacao/linkagem, salve em `/tmp/starfox360_build.log` e use `./scripts/build_errors.sh` para inspecionar apenas os erros relevantes.

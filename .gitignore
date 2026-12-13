@@ -35,3 +35,4 @@ foxhollow_cache/
 *.zip
 GEMINI.md
 .gemini/
+.opencode/memory.json

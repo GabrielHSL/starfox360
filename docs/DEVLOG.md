@@ -53,3 +53,9 @@
 - **Descoberta:** `dolphin/gx/GXLighting.h` do `port/include` sombreia o do Aurora e declara `GXGetLightAttnK(GXLightObj*, ...)` (não-const); stub ajustado. `ARQRequest`/`ARQCallback` vêm de `<dolphin/arq.h>`.
 - **Validação:** `tools/xsdk_linkcheck.sh` faz link `--whole-archive` de `libgame.a` + `foxhollow_port` + `musyx` + `libxsdk.a`; resultado **0 símbolos indefinidos** (`build-xsdk/linkcheck`, ~25 MB ELF). O `.xex` de bring-up segue em 528 KB.
 - **Próximo passo (Marco 3):** entrypoint XSDK chamando `gameMain`, DVD/ISO real, GX→PM4 e áudio XAudio.
+
+## [2026-12-12] Configuracao de MCP e economia de tokens para OpenCode
+- **Arquivos criados/atualizados:** `.opencode/opencode.json`, `scripts/build_errors.sh`, `.gitignore`, `AGENTS.md`, `docs/STATUS.md`.
+- **Decisoes tomadas:**
+  - Adicionado apenas o MCP `memory` com arquivo local em `.opencode/memory.json` (ignorado no Git) para nao sobrecarregar o contexto com dezenas de schemas de ferramentas de outros MCPs.
+  - Criado `scripts/build_errors.sh` para reduzir o volume de saida de `make`/`powerpc-xsdk-elf-gcc` durante o ciclo de compilacao e linkagem.
