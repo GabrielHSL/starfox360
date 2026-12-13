@@ -1,98 +1,227 @@
 # Estado Atual do Projeto (`starfox360`)
 
-- **Última atualização:** 2026-12-12
-- **Marco atual:** Marco 5 — runtime físico: áudio, VI, PAD, saves e ZLB (planejado; Marco 4 concluído em nível técnico)
-- **Ambiente:**
-  - Toolchain PowerPC (`~/xsdk-gcc/bin/powerpc-xsdk-elf-gcc` v15.3.0): Validada
-  - SDK (`~/tools/x360-sdk`): Compilado (`build/libxsdk.a`, ~3.0MB); headers em `include/xsdk/`
-  - OpenCode: MCP `memory` configurado em `.opencode/opencode.json` (grafo local em `.opencode/memory.json`, ignorado no Git)
-  - Build filter: `scripts/build_errors.sh` filtra logs de compilação/linkagem
-  - Repositório Git: `git@github.com:GabrielHSL/starfox360.git` (`main`)
-- **Build (Linux Mint):**
+- **Última atualização:** 2026-12-13
+- **Roadmap original:** 12 marcos (Marcos 1–5 com código integrado em nível técnico; Marcos 6–12 no backlog).
+- **Marco atual:** Gate de transição para o Marco 6 (Disco e Assets / runtime completo). Os marcos 3, 4 e 5 tiveram entregas funcionais antecipadas (VI, áudio XAudio, PAD, CARD em arquivos, ZLB decoder e THP integrados), mas a validação física no hardware permanece como requisito de estabilização (Marco 11).
+- **Ambiente:** Linux Mint; toolchain `~/xsdk-gcc`; SDK `~/tools/x360-sdk`; branch `main`.
+- **Build XSDK:**
   ```bash
   cd foxhollow-1.0.30
   cmake -S . -B build-xsdk -DCMAKE_TOOLCHAIN_FILE=$HOME/tools/x360-sdk/cmake/xsdk.cmake
   cmake --build build-xsdk
   ```
-  Gera `build-xsdk/foxhollow.xex` com o código completo de `libgame.a` (~73.9 MB). O caminho de host (`NOT XSDK`) permanece inalterado.
+- **Validação atual:** build XSDK e linkcheck whole-archive passam; 0 símbolos indefinidos (`link ok`, ~25 MB ELF, `.xex` gerado).
+- **Próxima ação recomendada para a nova sessão:** Iniciar formalmente o **Marco 6** (Disco e Assets), revisando streams de áudio/dados, cancelamento de reads e alinhamento de blocos no runtime XSDK, mantendo o teste físico em paralelo quando o hardware estiver disponível.
+- **Legenda:** `[x]` concluída; `[~]` parcial; `[ ]` pendente; `[→]` adiada, com motivo indicado.
 
-## Status do Código (Marco 4 — concluído em nível técnico)
+## Marco 1 — CMake + Build Base
 
-### Marco 5 — preparação
+### Previstas
+- Criar ramo CMake isolado para XSDK, evitar dependências/downloads de host e gerar o primeiro `.xex` de diagnóstico.
 
-- **PAD/XSDK:** `PADInit`, `PADRead` e `PADControlMotor` já mapeiam `XamInputGetState`/`XamInputSetState`; falta clamp, hotplug, calibração, bindings e teste de 4 portas.
-- **Áudio/MusyX:** `AIInitDMA`, `AIRegisterDMACallback`, `AIStartDMA`, `fhMusyxConfigure/StartOutput/StopOutput` continuam stubs; falta registrar `XAUDIO_RENDER_DRIVER_CLIENT` e enviar PCM float via `XAudioSubmitRenderDriverFrame`.
-- **VI:** `VIInit`, `VIConfigure`, `VIFlush`, `VIWaitForRetrace`, black/copy/filter seguem mínimos; falta retrace real sincronizado ao `xsdk_present_*`, scan mode, field mode e frame pacing.
-- **CARD/saves:** `CARDInit`, mount/open/read/write/close são stubs; falta persistência em `game:\saves\` ou arquivo host equivalente, configuração de imagem e autosave.
-- **ZLB:** `zlbDecompress` é stub e bloqueia assets compactados; falta implementar o formato `.zlb`/descompressor com tamanho/CRC/heap.
-- **THP:** `THPInit`, audio/video decode são stubs; falta streaming de atração/cutscenes e buffers decodificados.
-- **OS/thread:** semáforos, mutex, message queues, alarms e heap need host validation; `OSAllocFromHeap`/arena is 64 MiB and bump-only, not freeable.
+### Concluídas
+- `[x]` Ramo `if (XSDK)` antecipado; configuração sem rede e primeiro `.xex` via `xsdk_add_xex`.
+- `[x]` Toolchain PowerPC, endianness e estatísticas básicas registradas.
 
-### Marco 3 — concluído em nível técnico
+### Pendentes ou adiadas
+- Nenhuma pendência bloqueante registrada. `xenia_scan` apontou instruções newlib não suportadas, sem impacto observado no empacotamento; não foi transformado em tarefa de runtime.
 
-### DVD/ISO (concluído)
+## Marco 2 — Núcleo + Endianness + FS/ISO / link XSDK
 
-- `port/src/xsdk/dvd_iso.c` implementa o backend legado de leitura direta da ISO:
-  - Abre a ISO com `fopen`/`fseek`/`fread` do newlib (caminhos do kernel `game:\...`).
-  - Ordem de resolução: `FOXHOLLOW_ISO` (env) → primeira linha de `game:\foxhollow_iso.txt` → candidatos `game:\Star Fox Adventures (USA) (v1.00).iso`, `game:\foxhollow.iso`, e os mesmos nomes sem prefixo (host).
-  - Lê o `DVDBB2` em `0x420` (FST position/length), carrega o FST e valida `entryCount`.
-  - FST: raiz em `0`, entradas de 12 bytes a partir de `0xC`, tabela de nomes em `0xC + (entryCount-1)*12`; `DVDOpen` resolve por componente com comparação case-insensitive (aceita `/` e `\`, `.` e `..`).
-  - `DVDFastOpen` preenche `startAddr`/`length`; `DVDReadAsyncPrio`/`DVDReadPrio` leem em `startAddr + offset` e retornam bytes lidos.
-  - Callback assíncrono é enfileirado e executado no próximo `DVDGetDriveStatus`/`DVDGetCommandBlockStatus` (o loop de `DVDRead` do jogo chama `dvdCheckError` → `DVDGetDriveStatus`). Resultado positivo = bytes lidos (compatível com `DvdRead_Callback`).
-  - `DVDGetDriveStatus` retorna `DVD_STATE_END`; `DVDCheckDisk` reflete o FST carregado.
-- `src/xsdk_main.c` faz um probe de disco: `DVDInit`, abre `/animtest/animcurv.bin`, lê 32 bytes e registra offset/len/bytes em `game:\...log`.
-- Teste de host reproduzível: `./foxhollow-1.0.30/tools/xsdk_dvd_hosttest.sh` (usa `FOXHOLLOW_ISO` ou a ISO no diretório pai); valida 5 arquivos (case-insensitive, `audio/data/Music.bin`, `audio/starfoxm.sam`), leitura sync/async, callback adiado e roundtrip entrynum→path.
+### Previstas
+- Integrar `game`, `musyx` com SDL desligado e `port`; tratar endianness PPC; fechar compilação e link completo.
 
-### Integração XSDK (Marco 2 — concluído)
+### Concluídas
+- `[x]` `libgame.a` e `foxhollow_port` compilam; swaps são identidade no PPC big-endian.
+- `[x]` Linkcheck whole-archive chegou a 0 símbolos indefinidos.
 
-- **Endianness:** `port/include/foxhollow_compat.h`
-  - `fhSwap16/32/64` e `fhSwapU16/U32Array` viram identidade quando `__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__` (PPC/XSDK). Host little-endian mantém `__builtin_bswap*`.
-- **CMake (`CMakeLists.txt`), ramo `if (XSDK)`:**
-  - `foxhollow_port` (STATIC): shims de `port/` + MAT/VEC do Aurora + stubs XSDK.
-  - `musyx` via `add_subdirectory` com `MUSYX_ENABLE_SDL=OFF` e `MUSYX_ENABLE_DEBUGGER=OFF`.
-  - `game` (STATIC): 793 TUs de `port/compiling.txt` (`-std=gnu11 -fsigned-char -fcommon -w`, `BUILD_VERSION=0`, `VERSION_GSAE01`, `NDEBUG=1`, `AURORA`, `TARGET_PC`).
-- **zlib:** `main/zlb.c` é o único usuário; excluído do alvo e substituído por `port/src/xsdk/zlb_stub.c` (retorna 0, loga indisponibilidade de descompressão).
-- **Arquivos XSDK:**
-  - `port/src/xsdk/zlb_stub.c`: stub de descompressão.
-  - `port/src/xsdk/gx_stub.c`: 113 símbolos GX no-op + `GXNtsc480IntDf`; permite link antes do backend GX→PM4.
-  - `port/src/xsdk/runtime_stub.c`: stubs de CARD/AI/AR/ARQ/VI/PAD/THP/OS e `fh*`/`musyxDebugger*` (DVD saiu daqui).
-    - Arena estática de 64 MiB + allocator bump (`OSGetArenaHi/Lo`, `OSInitAlloc`, `OSCreateHeap`, `OSAllocFromHeap`, `OSSetCurrentHeap`, `__OSCurrHeap`).
-    - Interrupções por contador; `VIWaitForRetrace` apenas incrementa contador.
-    - `OSGetTime/OSGetTick` via `KeQuerySystemTime`.
-  - `tools/xsdk_linkcheck.sh`: valida o link completo (whole-archive) e lista símbolos indefinidos.
+### Pendentes ou adiadas
+- `[→]` Implementações reais de vários dispositivos ficaram para marcos posteriores: primeiro foram usados stubs para fechar build/link. O diagnóstico inicial encontrou 265 símbolos de runtime Aurora indefinidos; os subsistemas foram então separados por etapa.
 
-## Resultado de validação
+## Marco 3 — Inicialização e Runtime / Deploy
 
-- `libgame.a`: 794 objetos, ~47 MB, sem warnings/erros.
-- `libfoxhollow_port.a`: ~403 KB (com `dvd_iso.c`).
-- **Link completo (whole-archive) OK:** `./foxhollow-1.0.30/tools/xsdk_linkcheck.sh` → `build-xsdk/linkcheck` (~25 MB ELF), **0 símbolos indefinidos**.
-  - Cobre `libgame.a` inteira + `foxhollow_port` + `musyx` + `libxsdk.a` + libstdc++/libc/libm/libgcc.
-- **DVD/ISO:** teste de host passou em todos os 5 arquivos e no roundtrip de path; `.xex` inclui `DVDInit`/`DVDOpen`/`DVDReadPrio`, o probe e o link completo de `gameMain`.
-- **Diagnóstico de boot:** `fhGameBootDiag` registra no log XSDK `gameMain-enter`, retorno de `init()` e marcos após `OSInit`, `DVDInit`, `VIInit`, `PADInit`, `mmInit` e `init-complete`.
-- `port/src/xsdk/dvd_fs.c` implementa o backend final por arquivos extraídos: resolve caminhos case-insensitivamente em `files/`, lê por `fseek/fread`, mantém a API DVD e callbacks positivos.
-- **Formato final definido:** a ISO não deve ser usada no console. O build de release extrairá o FST da ISO no host e produzirá uma pasta lançável pela dashboard contendo `default.xex`, `sys/`, `files/` e `saves/`.
-- **Extração/pacote implementados:** `tools/extract_gcn_iso.py` extrai 3410 arquivos GSAE01 em uma árvore `sys/`/`files/`/`saves/`; `tools/package_xbox360.py` gera `default.xex` nessa pasta; `tools/validate_xbox360_release.py` valida os arquivos críticos.
-- **Pasta preliminar criada:** `foxhollow-1.0.30/Builds/test-preliminar/` (~853 MB), contendo `default.xex` (~75.5 MB), `sys/`, `files/` e `saves/`. É destinada a boot/GPU/log no hardware físico e não a uma versão completa.
+### Previstas (backlog original)
+- Estabilizar `init()` dentro de `gameMain`:
+  - Acionar `OSInit`, `DVDInit`, `VIInit`, `PADInit`, `videoInit` e `mmInit`.
+  - Confirmar progresso por etapas em `game:\foxhollow.log`.
+  - Tratar falhas de subsistema sem travar o console.
+- Completar o ciclo de execução:
+  - Validar `gameLoop()` e `waitNextFrame()`.
+  - Encerrar o título corretamente e confirmar que o `.xex` não termina prematuramente.
+- Extrair a ISO no host e gerar pasta lançável; não abrir ISO no runtime do console.
 
-## Limitações conhecidas
+### Concluídas
+- `[x]` Entrypoint XSDK chama `gameMain`; diagnóstico registra marcos de inicialização.
+- `[x]` DVD final lê arquivos extraídos em `files/`; scripts extraem, empacotam e validam `default.xex`, `sys/`, `files/` e `saves/`.
+- `[x]` Erros de disponibilidade de GPU/apresentação/disco têm caminhos de saída e cleanup no bootstrap.
 
-- Marco 4 concluído em nível técnico: 720p presentation, viewport/cull/z/blend, vertex capture/matrix/attributes/streams, primitive mapping (incluindo quads→triangles), vertex-color/textured fixed shader paths, basic texture upload and CMPR/I formats. Full TEV synthesis and remaining tiled format coverage remain compatibility work.
-- CARD/AI/THP continuam stubs: sem save ou vídeo THP. PAD usa XamInputGetState/XamInputSetState com mapping de D-pad, sticks, triggers e botões.
-- `zlb` não descomprime (assets `.zlb` ainda não abrem).
-- `src/xsdk_main.c` integrado: executa probe de disco e de DVD, registra argc/argv e chama `gameMain(argc, argv)` quando a ISO está presente (ou pode ser bypassado via `game:\\foxhollow_probe.txt`).
-- Bootstrap gráfico XSDK: `xsdk_gpu_open()` antes da apresentação e `xsdk_present_open(XSDK_DISPLAY_720P, 2, 1, ...)`; apresentação/GPU são fechadas em todos os caminhos de saída.
-- Inicialização runtime: `OSInit`, `DVDInit`, `VIInit`, `PADInit` e `mmInit` possuem marcos de log em `game:oxhollow.log`; `VIWaitForRetrace` registra retraces e `PADInit` informa que o controlador ainda não foi portado.
-- O executável completo (`build-xsdk/foxhollow.xex`, ~73.9 MB) linka `libgame.a`, `foxhollow_port`, `musyx` e `libxsdk.a` (linkcheck com 0 símbolos indefinidos).
-- O runtime XSDK final usa `dvd_fs.c`; `dvd_iso.c` permanece disponível somente como backend legado de teste/host.
-- GOD/CON/PIRS não são gerados pelo SDK atual; a entrega inicial será uma pasta com `default.xex` lançável por Aurora/FSD.
-- **Pósfácio de distribuição (depois da conclusão técnica):** criar uma release com código-fonte, scripts de extração e compilação e instruções para que usuários Linux forneçam sua própria ISO, gerem o XEX e montem a pasta lançável. Nenhum asset da ISO será distribuído pelo repositório.
+### Pendentes ou adiadas
+- `[~]` O ciclo completo de jogo e a execução prolongada não foram validados no hardware.
+- `[→]` A confirmação do boot completo e dos crashes por fase foi transferida para o Marco 11, pois exige Xbox físico; build/link não substituem essa execução.
+- `[→]` GX real foi deslocado ao Marco 4: o backend Aurora original depende de C++/WebGPU, inadequado ao caminho XSDK, então o port adotou PM4 incremental.
 
-## Próxima ação imediata (Marco 5)
+## Marco 4 — Vídeo e GX
 
-1. Implementar VI real e retrace sincronizado ao `xsdk_present_*`.
-2. Conectar MusyX/AI a `XAudioRegisterRenderDriverClient` e `XAudioSubmitRenderDriverFrame`.
-3. Completar PAD: clamp, hotplug, calibração, bindings e teste de 4 portas.
-4. Implementar CARD/save em `game:\saves\`, incluindo open/read/write/close e testes de persistência.
-5. Implementar ZLB e descompressão antes de habilitar assets compactados.
-6. Portar THP de vídeo/áudio para os buffers XSDK e medir atratores/cutscenes.
-7. Executar hardware test v4/v5, copiar `default.log` e resolver crashes por fase.
+### Previstas (backlog original)
+- Substituir `gx_stub.c`:
+  - Vertex e formatos de vértice; matrizes de posição/normal/textura.
+  - Viewport, projeção, culling, TEV color/alpha/blend/swap.
+  - Texturas, mipmaps, wraps, fog, alpha compare e z-mode.
+  - Display lists e FIFO.
+- Implementar backend GX→PM4:
+  - Reservar command buffer e gerar packets PM4.
+  - Sincronizar draws com `xsdk_gpu_fence()`.
+  - Resolver framebuffer e integrar `xsdk_present_begin()`/`xsdk_present_end()`.
+- Ligar VI: 480p/720p, retrace, flip, progressive/interlaced, copy filter/display copy.
+
+### Concluídas
+- `[x]` Apresentação 720p, viewport/cull/z/blend, captura de vértices, matrizes, atributos/streams e mapeamento de primitivas (quads expandidos).
+- `[x]` Caminhos fixos de vertex-color/textured e upload básico de CMPR/I/RGB5A3/RGB565.
+- `[x]` Pipeline PM4 demonstrado por triângulo estático no hardware; isso prova apresentação básica, não render completo do jogo.
+- `[~]` VI espera vblank via `xsdk_present_stats` e chama callbacks pre/post-retrace.
+
+### Pendentes ou adiadas
+- `[ ]` TEV completo e formatos tiled restantes; ficaram como compatibilidade após o marco fechar em nível técnico, não como equivalência GX integral.
+- `[ ]` Display lists/FIFO e demais símbolos que continuam no-op, além de efeitos/formatos ainda não portados.
+- `[ ]` VI: scan/field mode, flip/semântica de framebuffer, filtros e validação física.
+- `[→]` A implementação foi incremental porque o backend Aurora original usa C++/WebGPU; o caminho XSDK requer PM4 e APIs próprias.
+
+## Marco 5 — Entrada e UI
+
+### Previstas (backlog original)
+- Implementar PAD no XSDK: enumerar controles, mapear sticks/gatilhos e botões, vibração se disponível, remapeamento mínimo.
+- Integrar menus/OSD: exibição de erros, debug overlay, estatísticas de GPU/apresentação e status de DVD/áudio.
+
+### Concluídas
+- `[x]` `PADRead` consulta XamInput nos quatro índices, mapeia botões/sticks/triggers, retorna máscara de portas e registra hotplug.
+- `[x]` Clamp Aurora, calibração por offsets, chamadas de rumble e armazenamento das tabelas de bindings.
+
+### Pendentes ou adiadas
+- `[ ]` Teste físico de quatro controles e confirmação de rumble/remapeamento no Xbox.
+- `[ ]` Menus/OSD e estatísticas de estado do jogo/dispositivos ainda não estão validados como experiência integrada.
+- `[→]` Teclado não é emulado no XSDK; as tabelas de key bindings ficam armazenadas por compatibilidade, mas não produzem eventos de teclado.
+- `[→]` Não foi realizado teste físico nesta etapa; é necessário o console e não há emulador disponível/suportado como substituto.
+
+## Marco 6 — Disco e Assets
+
+### Previstas (backlog original)
+- Completar DVD/ISO: paths de kernel, streams assíncronos, cancelamento, streaming de áudio, cache/alinhamento e tratamento de arquivos ausentes.
+- Reativar arquivos compactados: integrar/portar zlib, implementar `zlbDecompress`, testar `.zlb` e validar assets críticos no console.
+- Completar MM/DVD: leituras alinhadas a 32 bytes, arquivos grandes, callbacks sem perda de estado e sem retries após EOF.
+
+### Concluídas
+- `[x]` Backend DVD final em `dvd_fs.c` lê os arquivos extraídos; teste host valida 5 arquivos, sync/async, callback e roundtrip de path.
+- `[x]` Decoder ZLB zlib/DEFLATE para blocos stored/fixed/dynamic, limite de saída e Adler-32; harness temporário host passou 5 casos dirigidos e 60 fluxos determinísticos.
+- `[x]` **Adicionado após o backlog original:** decoders THP Aurora de áudio/vídeo integrados ao alvo XSDK.
+
+### Pendentes ou adiadas
+- `[ ]` Validar assets `.zlb` reais no jogo/Xbox; o harness host é temporário e não está no repositório.
+- `[ ]` Validar THP com frames reais, buffers e sincronização áudio/vídeo em cutscenes/atração (trabalho adicionado após o backlog original).
+- `[ ]` Cancelamento de reads, streaming/cache/alinhamento de áudio e testes de arquivos grandes no runtime final.
+- `[ ]` Confirmar callbacks assíncronos e tratamento de EOF/falha no console.
+- `[→]` O runtime final usa `files/`, não ISO montada no Xbox, conforme formato de entrega definido no Marco 3.
+
+## Marco 7 — Áudio
+
+### Previstas (backlog original)
+- Conectar MusyX ao XAudio; criar `XAUDIO_RENDER_DRIVER_CLIENT`; gerar PCM e submeter por `XAudioSubmitRenderDriverFrame`.
+- Submeter buffers compatíveis e sincronizar MusyX com callback.
+- Implementar AI: callback DMA, start/stop, volume e streaming.
+- Validar música, efeitos, `.adp/.sdt` e ausência de underruns/crashes no hardware.
+
+### Concluídas
+- `[x]` Cliente XAudio registra callback; `sndPCRender` produz 256 amostras a 48 kHz/6 canais, convertido para float planar em memória física e submetido ao driver.
+
+### Pendentes ou adiadas
+- `[ ]` Validar música, efeitos e streams reais, underruns e estabilidade no Xbox.
+- `[ ]` AI DMA legado continua stub; volume/streaming via APIs AI não foram implementados.
+- `[→]` A saída atual usa o renderer PC do MusyX diretamente no callback XAudio, em formato 48 kHz/6 canais esperado pelo XAudio, em vez do PCM stereo 32 kHz previsto inicialmente. Reavaliar AI DMA se algum caminho do jogo depender dele.
+
+## Marco 8 — Memória e Arquitetura
+
+### Previstas (backlog original)
+- Revisar MM/heaps, substituir arena fixa se necessário, validar limites, corrupções/vazamentos e mapas grandes.
+- Mapear memória física para GPU, validar alinhamento, `xsdk_gpu_alloc`, tiled layouts e endianness de estruturas GPU.
+- Completar OS thread/time: semáforos, mensagens, threads, stopwatches e reset/pause.
+
+### Concluídas
+- `[x]` Há arena estática de 64 MiB e bump allocator básico; `OSGetTime/OSGetTick` usam `KeQuerySystemTime`.
+- `[~]` Vertex streams/texturas usam buffers XSDK e sincronização de cache no caminho gráfico implementado.
+
+### Pendentes ou adiadas
+- `[ ]` Validar/aperfeiçoar heaps, liberar memória, limites, mapas grandes, corrupção e vazamentos; heap atual não é freeable.
+- `[ ]` Auditar alocações/alinhamento GPU, memória física, tiled layout e endianness para todos os recursos.
+- `[ ]` Validar semáforos, mutexes, queues, threads, alarms, stopwatches e reset/pause.
+- `[→]` O backlog original não registra motivo específico para esse grupo ter ficado depois dos marcos de boot/GX; permanece sem validação host/console.
+
+## Marco 9 — Save e Persistência
+
+### Previstas (backlog original)
+- Implementar CARD ou substituto: leitura/escrita segura, `game:\`, compatibilidade com saves FoxHollow e autosave.
+- Persistir idioma, vídeo, áudio, controllers e caminho da ISO.
+
+### Concluídas
+- `[x]` Backend de arquivos em `game:\saves\`: mount/check, create/open/read/write/close/delete e serial estável.
+
+### Pendentes ou adiadas
+- `[ ]` Testar create/write/close, reiniciar e reabrir/ler no Xbox físico.
+- `[ ]` Compatibilidade de saves existentes, autosave e configuração persistente.
+- `[~]` Metadados de imagem/status são virtualizados; não é uma emulação completa de cartão GameCube.
+- `[→]` Foi escolhido armazenamento em arquivos porque o pacote final usa `saves/`; persistência ainda requer teste físico, não executável pelo filesystem XSDK no host.
+
+## Marco 10 — Compatibilidade e Conteúdo
+
+### Previstas (backlog original)
+- Suportar USA 1.0: confirmar `GSAE01` revision 0, mappings de assets, offsets e nomes case-sensitive.
+- Considerar USA 1.1, Japão e Europa.
+- Definir suporte a DLC/mods no Xbox 360 e isolar recursos desktop inexistentes.
+
+### Concluídas
+- `[x]` Build configurado para `VERSION_GSAE01`, `BUILD_VERSION=0`; ferramentas de extração usam a ISO USA 1.00/revision 0.
+- `[x]` Extração e validação do pacote GSAE01 concluídas no host.
+
+### Pendentes ou adiadas
+- `[ ]` Compatibilidade em hardware e correção de mappings/offsets restantes ainda dependem do jogo rodando.
+- `[→]` USA 1.1/Japão/Europa e DLC/mods não fazem parte do alvo inicial documentado; não há decisão de suporte registrada.
+
+## Marco 11 — Estabilização no Console
+
+### Previstas (backlog original)
+- Primeira execução física: confirmar log de boot, leitura de disco, entrada em `gameMain` e `init()`.
+- Diagnosticar por fase DVD/MM/GPU/áudio/PAD/ZLB.
+- Corrigir invalid opcode, alignment, null pointer, GPU/heap/stack hangs/overflows.
+- Teste de 30 minutos, mudanças de mapa, save/load, audio streams e trocas de estado.
+
+### Concluídas
+- `[x]` Diagnóstico de boot por fases integrado.
+- `[~]` Pacote preliminar exibiu triângulo estático, confirmando GPU/apresentação PM4 básica.
+
+### Pendentes ou adiadas
+- `[ ]` Boot completo do jogo, log integral e execução de `init()`/game loop no Xbox ainda não foram confirmados.
+- `[ ]` Testar fases, corrigir crashes e rodar estabilidade longa com mapas, saves, áudio e estados.
+- `[→]` Testes não podem ser substituídos por build/link nem por emulador; requerem Xbox 360 físico e logs `game:\*.log`.
+
+## Marco 12 — Otimização e Release
+
+### Previstas (backlog original)
+- Perfilar PowerPC 3-core: CPU, DMA, PM4, disco e GPU.
+- Otimizar render calls, cópias, cache/invalidação, alinhamento e tamanho de build.
+- Publicar `.xex`, documentação da ISO/toolchain, log/config padrão, requisitos físicos e checklist de execução.
+
+### Concluídas
+- `[x]` Scripts de extração/empacotamento/validação e pacote preliminar existem.
+- `[~]` Build XEX e link XSDK são reproduzíveis no host.
+
+### Pendentes ou adiadas
+- `[ ]` Perfil/otimização de desempenho e tamanho no console.
+- `[ ]` Release final, instruções e checklist após conclusão técnica e teste físico.
+- `[→]` A distribuição foi explicitamente colocada depois da conclusão técnica; não distribuir assets proprietários.
+- `[→]` SDK atual não gera GOD/CON/PIRS; formato previsto é pasta lançável por Aurora/FSD.
+
+## Critérios originais de conclusão do roadmap
+
+- `[x]` Build/link reproduzíveis no Linux/XSDK.
+- `[~]` `.xex` e triângulo PM4 testados no hardware; boot completo do jogo ainda não confirmado.
+- `[ ]` Ler GSAE01, renderizar cenas do jogo, receber controle, reproduzir MusyX, carregar mapas/texturas/modelos e iniciar partida.
+- `[ ]` Salvar/carregar e operar por tempo prolongado sem crashes conhecidos.
+- `[ ]` Fechar validação física e release documentada.

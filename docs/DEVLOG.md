@@ -100,3 +100,26 @@
 - **Marco 3 concluído em nível técnico:** entrypoint chama `gameMain`, bootstrap GPU/apresentação ocorre antes do jogo, DVD usa arquivos extraídos, boot phases são logadas, linkcheck tem 0 indefinidos e a pasta de release é validada. Execução física no console não foi realizada nesta etapa.
 - **Hardware diagnostic result:** the preliminary build displayed a static triangle, confirming PM4/presentation reached the console, but no controller input and no generated log were observed; console required restart. This is consistent with PAD/XAudio/VI stubs and the missing flush/log path.
 - **Marco 5 backlog prepared:** implement XSDK VI presentation/retrace, real PAD mapping validation, MusyX/AI over XAudio render driver, CARD/save persistence, ZLB decompression and THP stream decode; run hardware test after each subsystem.
+
+2026-12-13 — VI/XSDK: `VIWaitForRetrace` sincroniza com `xsdk_present_stats().vblanks`, entrega callbacks pre/post-retrace e usa `KeDelayExecutionThread` entre consultas. Build XSDK concluído sem erros/avisos filtrados. Scan/field mode, framebuffer e teste físico continuam pendentes.
+
+2026-12-13 — Áudio/XSDK: runtime registra cliente XAudio, gera 256 amostras/quadros de MusyX em 48 kHz/6 canais, converte PCM interleaved para float planar em memória física e submete no callback. AI DMA legado segue stub; validação física pendente. `cmake --build build-xsdk` passou e `scripts/build_errors.sh` não filtrou erros/avisos.
+
+2026-12-13 — PAD/XSDK: `PADRead` consulta XamInput nos quatro índices, retorna a máscara de portas e registra mudanças de hotplug; mapeia controles, aplica clamp Aurora e usa offsets calibráveis. `PADReset` não apaga os offsets, pois o jogo recalibra antes de chamá-lo. Tabelas de key bindings ficam armazenadas por compatibilidade; teclado não é emulado no XSDK. Build passou; teste físico das quatro portas pendente.
+
+2026-12-13 — CARD/XSDK: arquivos CARD armazenados como `game:\\saves\\<nome>`; nomes limitados a basename seguro, criação prealoca arquivo, leituras/escritas verificam faixa e fazem flush. Handles por slot, mount/check, delete, serial estável e probe com setor 0x2000. Metadados de imagem são virtualizados; build passou, teste de persistência e teste físico pendentes.
+
+2026-12-13 — CARD/XSDK: linkcheck whole-archive reexecutado após backend de arquivos (`link ok`, sem símbolos indefinidos). Não há execução de filesystem XSDK no host; validar persistência exige gravação, reinício e leitura no Xbox físico.
+
+2026-12-13 — ZLB/XSDK: substituído o stub por decoder zlib/DEFLATE sem zlib externo (blocos stored, fixed e dynamic). Respeita a capacidade fornecida, rejeita fluxos truncados/inválidos e confere Adler-32. Harness C temporário no host passou 5 casos dirigidos e 60 fluxos determinísticos; build XSDK passou. Teste dos assets reais segue pendente no console.
+
+2026-12-13 — THP/XSDK: adicionados `THPAudio.cpp` e `THPDec.cpp` do Aurora como objetos XSDK e incorporados a `foxhollow_port`; stubs THP do runtime são renomeados somente nessa TU. Compatibilidade de compilação gerada no build para os tipos fmt usados pelo header Aurora; os decoders não usam o logger. Build XSDK e linkcheck whole-archive passaram. Cutscenes/streaming ainda precisam teste físico.
+
+## [2026-12-13] Revisão de Gate (Marcos 1–5) e Handoff para Sessão com Outro Modelo
+- **Estado Técnico Conquistado:**
+  - Build XSDK limpo e linkcheck whole-archive com **0 símbolos indefinidos**.
+  - Marcos 3, 4 e 5 avançados em código além do planejado: VI retrace sincronizado, áudio XAudio (MusyX 6 canais 48 kHz), PAD completo (4 portas, hotplug, clamp, calibração), CARD por arquivos em `game:\saves\`, decoder ZLB (DEFLATE stored/fixed/dynamic + Adler-32) e decoders THP (áudio ADPCM e vídeo JPEG) integrados.
+- **Pendências de Hardware (deixadas para o Marco 11 / testes físicos):**
+  - Execução no Xbox 360 físico para validar inicialização completa do jogo (`init()`), persistência real de saves, estabilidade de áudio/vídeo e cutscenes.
+- **Próximo Passo Handoff:**
+  - Iniciar a execução estruturada do **Marco 6** (Disco e Assets: streams assíncronos, cache/alinhamento de blocos e robustez de leitura) ou focar nos testes físicos de estabilização.
