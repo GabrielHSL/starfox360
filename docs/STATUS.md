@@ -2,7 +2,7 @@
 
 - **Última atualização:** 2026-12-13
 - **Marco atual:** Marco 11 (Estabilização no Console) — preparação concluída no host; execução física pendente de hardware.
-- **Próxima ação (Marco 11):** testar a build **alpha-18** (só trocar o `default.xex`) e coletar `game:\default.log` + `game:\frame600.ppm`: foco em ver imagem pela primeira vez (z GL→D3D no transform; v0clip era 0,0,-2.499,8 → z negativo clipava tudo no Xenos). Sem imagem animadora → spike aurora-xenon/vulkan4xenon (Marco 4); roteiro completo em `docs/04_MARCO11_PREP.md`.
+- **Próxima ação (Marco 11):** aguardando `default.log`+`frame600.ppm` da **alpha-18** em `Builds/logs/alpha18/` (pasta vazia até o envio) — foco: imagem visível com z GL→D3D (v0clip era 0,0,-2.499,8). Veredito negativo → spike aurora-xenon/vulkan4xenon (Marco 4); roteiro completo em `docs/04_MARCO11_PREP.md`.
 - **Ambiente:** Linux Mint; toolchain `~/xsdk-gcc`; SDK `~/tools/x360-sdk`; branch `main`.
 - **Build XSDK:** `cd foxhollow-1.0.30 && cmake -S . -B build-xsdk -DCMAKE_TOOLCHAIN_FILE=$HOME/tools/x360-sdk/cmake/xsdk.cmake && cmake --build build-xsdk`
 - **Validação:** build XSDK e linkcheck whole-archive passam; 0 símbolos indefinidos (`link ok`, ~25 MB ELF, `.xex` gerado).
@@ -19,7 +19,7 @@
 
 ## Marco 4 — Vídeo e GX `[~]`
 - `[x]` Apresentação 720p, viewport/cull/z/blend, captura de vértices/matrizes/atributos/streams, primitivas (quads expandidos), vertex-color/textured fixos, upload básico CMPR/I/RGB5A3/RGB565; triângulo PM4 demonstrado no hardware.
-- `[ ]` TEV completo e formatos tiled restantes; display lists/FIFO e símbolos no-op restantes.
+- `[ ]` TEV completo e formatos tiled restantes; display lists/FIFO e símbolos no-op restantes. **Decisão 2026-12-13:** PM4 atual é andaime de validação (provou boot/áudio/input/save); após o veredito da alpha-18, migrar o backend GX para aurora-xenon/vulkan4xenon (spike em `refs/`, padrão dusklight no mesmo xsdk) em vez de completar o PM4.
 - `[ ]` VI: scan/field mode, flip/semântica de framebuffer, filtros; validação física.
 
 ## Marco 5 — Entrada e UI `[~]`
