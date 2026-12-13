@@ -87,7 +87,7 @@ void fhGXVertexStreamSet(u32 primitiveType, u32 vertexCount) {
     return;
   }
   address = xsdk_gpu_address(sStream);
-  fhGXPM4DemoBind(fhGXTextureActive() ? 1 : 0);
+  fhGXPM4DemoBind(0);
   xsdk_gpu_set_vertices(0, address, sStreamVertexCount * FH_GX_STREAM_STRIDE);
   xsdk_gpu_draw(primitiveType, vertexCount);
 }
@@ -174,19 +174,26 @@ u32 fhGXVertexStreamUploadCapture(void) {
     for (j = 0; j < 4; j++) {
       memcpy((void*)&sStream[base + j], &position[j], 4);
     }
-    if (fhGXTextureActive()) {
-      memcpy((void*)&sStream[base + 4], &uv[0], 4);
-      memcpy((void*)&sStream[base + 5], &uv[1], 4);
-    } else {
-      for (j = 0; j < 4; j++) {
-        memcpy((void*)&sStream[base + 4 + j], &color[j], 4);
-      }
+    (void)uv;
+    for (j = 0; j < 4; j++) {
+      memcpy((void*)&sStream[base + 4 + j], &color[j], 4);
     }
   }
   __asm__ volatile("sync" ::: "memory");
   xsdk_gpu_invalidate(xsdk_gpu_address(sStream), words * 4);
   sStreamVertexCount = outputCount;
-  xsdk_log_write("gx_stream: captured %u vertices", outputCount);
+  {
+    static u32 sV0Count;
+    float v0[4];
+    sV0Count++;
+    if (sV0Count <= 12) {
+      memcpy(v0, (const void*)&sStream[0], sizeof(v0));
+      xsdk_log_write("gx_stream: captured %u vertices v0clip %.3f %.3f %.3f %.3f", outputCount, (double)v0[0],
+                     (double)v0[1], (double)v0[2], (double)v0[3]);
+    } else {
+      xsdk_log_write("gx_stream: captured %u vertices", outputCount);
+    }
+  }
   return xsdk_gpu_address(sStream);
 }
 
