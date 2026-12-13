@@ -504,22 +504,48 @@ int DVDCancelAsync(DVDCommandBlock* block, DVDCBCallback callback) {
 }
 
 int DVDCancelStreamAsync(DVDCommandBlock* block, DVDCBCallback callback) {
+  fh_cancel_pending(block);
+  if (block != NULL) {
+    block->state = DVD_STATE_CANCELED;
+  }
   if (callback != NULL) {
-    callback(DVD_RESULT_GOOD, block);
+    callback(DVD_RESULT_CANCELED, block);
   }
   return TRUE;
 }
 
+s32 DVDCancelStream(DVDCommandBlock* block) {
+  fh_cancel_pending(block);
+  if (block != NULL) {
+    block->state = DVD_STATE_CANCELED;
+  }
+  return DVD_RESULT_GOOD;
+}
+
 BOOL DVDPrepareStreamAsync(DVDFileInfo* fileInfo, u32 length, u32 offset, DVDCallback callback) {
-  (void)length;
-  (void)offset;
+  if (fileInfo == NULL || fileInfo->cb.userData == NULL) {
+    return FALSE;
+  }
+  if (length == 0) {
+    length = offset < fileInfo->length ? fileInfo->length - offset : 0;
+  }
+  if (offset >= fileInfo->length || length > fileInfo->length - offset) {
+    return FALSE;
+  }
+  fileInfo->callback = callback;
+  fileInfo->cb.offset = offset;
+  fileInfo->cb.length = length;
+  fileInfo->cb.state = DVD_STATE_END;
   if (callback != NULL) {
-    callback(0, fileInfo);
+    callback(DVD_RESULT_GOOD, fileInfo);
   }
   return TRUE;
 }
 
 int DVDGetStreamPlayAddrAsync(DVDCommandBlock* block, DVDCBCallback callback) {
+  if (block == NULL) {
+    return FALSE;
+  }
   if (callback != NULL) {
     callback(0, block);
   }
@@ -527,8 +553,18 @@ int DVDGetStreamPlayAddrAsync(DVDCommandBlock* block, DVDCBCallback callback) {
 }
 
 int DVDStopStreamAtEndAsync(DVDCommandBlock* block, DVDCBCallback callback) {
+  if (block != NULL) {
+    block->state = DVD_STATE_END;
+  }
   if (callback != NULL) {
     callback(DVD_RESULT_GOOD, block);
   }
   return TRUE;
+}
+
+s32 DVDStopStreamAtEnd(DVDCommandBlock* block) {
+  if (block != NULL) {
+    block->state = DVD_STATE_END;
+  }
+  return DVD_RESULT_GOOD;
 }
