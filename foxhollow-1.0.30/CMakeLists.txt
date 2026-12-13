@@ -71,6 +71,7 @@ if (XSDK)
             port/src/ppc_shim.c
             port/src/xsdk/gx_stub.c
             port/src/xsdk/gx_frame.c
+            port/src/xsdk/gx_state.c
             port/src/xsdk/dvd_fs.c
             port/src/xsdk/game_boot_diag.c
             port/src/xsdk/runtime_stub.c

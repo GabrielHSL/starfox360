@@ -61,7 +61,9 @@ void GXPosition3s16(s16 x, s16 y, s16 z) {}
 void GXSetAlphaCompare(GXCompare comp0, u8 ref0, GXAlphaOp op, GXCompare comp1, u8 ref1) {}
 void GXSetAlphaUpdate(GXBool update_enable) {}
 void GXSetArray(GXAttr attr, const void* data, u32 size, u8 stride, bool le) {}
-void GXSetBlendMode(GXBlendMode type, GXBlendFactor src_factor, GXBlendFactor dst_factor, GXLogicOp op) {}
+void GXSetBlendMode(GXBlendMode type, GXBlendFactor src_factor, GXBlendFactor dst_factor, GXLogicOp op) {
+  fhGXApplyBlend(type, src_factor, dst_factor, op);
+}
 void GXSetChanAmbColor(GXChannelID chan, GXColor amb_color) {}
 void GXSetChanCtrl(GXChannelID chan, GXBool enable, GXColorSrc amb_src, GXColorSrc mat_src, u32 light_mask,
                    GXDiffuseFn diff_fn, GXAttnFn attn_fn) {}
@@ -72,7 +74,9 @@ void GXSetCopyClear(GXColor clear_clr, u32 clear_z) {
 }
 void GXSetCopyFilter(GXBool aa, u8 sample_pattern[12][2], GXBool vf, u8 vfilter[7]) {}
 void GXSetCPUFifo(GXFifoObj* fifo) {}
-void GXSetCullMode(GXCullMode mode) {}
+void GXSetCullMode(GXCullMode mode) {
+  fhGXApplyCull(mode);
+}
 void GXSetCurrentMtx(u32 id) {}
 void GXSetDispCopyDst(u16 wd, u16 ht) {}
 void GXSetDispCopyGamma(GXGamma gamma) {}
@@ -123,13 +127,15 @@ void GXSetViewport(f32 left, f32 top, f32 wd, f32 ht, f32 nearz, f32 farz) {
   (void)top;
   (void)nearz;
   (void)farz;
-  fhGXFrameSetSize((uint32_t)wd, (uint32_t)ht);
+  fhGXApplyViewport(left, top, wd, ht, nearz, farz);
 }
 void GXSetViewportJitter(f32 left, f32 top, f32 wd, f32 ht, f32 nearz, f32 farz, u32 field) {}
 void GXSetVtxAttrFmt(GXVtxFmt vtxfmt, GXAttr attr, GXCompCnt cnt, GXCompType type, u8 frac) {}
 void GXSetVtxDesc(GXAttr attr, GXAttrType type) {}
 void GXSetZCompLoc(GXBool before_tex) {}
-void GXSetZMode(GXBool compare_enable, GXCompare func, GXBool update_enable) {}
+void GXSetZMode(GXBool compare_enable, GXCompare func, GXBool update_enable) {
+  fhGXApplyZMode(compare_enable, func, update_enable);
+}
 void GXTexCoord1x16(u16 index) {}
 void GXTexCoord1x8(u8 index) {}
 void GXTexCoord2f32(f32 s, f32 t) {}
