@@ -329,7 +329,6 @@ static void fh_queue_callback(DVDFileInfo* fileInfo, DVDCallback callback, s32 r
 }
 
 static void fh_flush_callbacks(void) {
-  u32 index;
   if (sFlushing) {
     return;
   }
@@ -417,6 +416,31 @@ s32 DVDGetFileInfoStatus(const DVDFileInfo* fileInfo) {
   return fileInfo != NULL ? fileInfo->cb.state : DVD_STATE_FATAL_ERROR;
 }
 
+static void fh_cancel_pending(const DVDCommandBlock* block) {
+  u32 index = 0;
+  while (index < sPendingCount) {
+    if (block == NULL || (DVDCommandBlock*)sPending[index].fileInfo == block) {
+      memmove(&sPending[index], &sPending[index + 1], sizeof(sPending[0]) * (sPendingCount - index - 1));
+      sPendingCount--;
+    } else {
+      index++;
+    }
+  }
+}
+
+int DVDCancelAllAsync(DVDCBCallback callback) {
+  fh_cancel_pending(NULL);
+  if (callback != NULL) {
+    callback(DVD_RESULT_CANCELED, NULL);
+  }
+  return TRUE;
+}
+
+s32 DVDCancelAll(void) {
+  fh_cancel_pending(NULL);
+  return DVD_RESULT_GOOD;
+}
+
 s32 DVDGetDriveStatus(void) {
   fh_flush_callbacks();
   return DVD_STATE_END;
@@ -459,11 +483,20 @@ BOOL DVDChangeDir(const char* dirName) {
 }
 
 s32 DVDCancel(volatile DVDCommandBlock* block) {
-  (void)block;
+  if (block == NULL) {
+    return DVD_RESULT_FATAL_ERROR;
+  }
+  fh_cancel_pending((const DVDCommandBlock*)block);
+  ((DVDCommandBlock*)block)->state = DVD_STATE_CANCELED;
   return DVD_RESULT_GOOD;
 }
 
 int DVDCancelAsync(DVDCommandBlock* block, DVDCBCallback callback) {
+  if (block == NULL) {
+    return FALSE;
+  }
+  fh_cancel_pending(block);
+  block->state = DVD_STATE_CANCELED;
   if (callback != NULL) {
     callback(DVD_RESULT_GOOD, block);
   }

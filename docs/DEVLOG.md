@@ -123,3 +123,5 @@
   - Execução no Xbox 360 físico para validar inicialização completa do jogo (`init()`), persistência real de saves, estabilidade de áudio/vídeo e cutscenes.
 - **Próximo Passo Handoff:**
   - Iniciar a execução estruturada do **Marco 6** (Disco e Assets: streams assíncronos, cache/alinhamento de blocos e robustez de leitura) ou focar nos testes físicos de estabilização.
+
+2026-12-13 — Marco 6 / DVD: `DVDCancel`, `DVDCancelAsync`, `DVDCancelAll` e `DVDCancelAllAsync` em `dvd_fs.c` deixam de ser no-op/parcial e passam a remover callbacks enfileirados do bloco, marcar `DVD_STATE_CANCELED` e notificar o callback de cancelamento (`DVD_RESULT_GOOD`, ou `DVD_RESULT_CANCELED` no cancel-all, como no Aurora). Antes, o callback original ainda disparava no próximo flush. Harness host temporário (2 opens, cancel seletivo, cancel-all, NULL) passou; build XSDK limpo. Streams de áudio e validação física continuam pendentes.

@@ -117,7 +117,7 @@
 ### Pendentes ou adiadas
 - `[ ]` Validar assets `.zlb` reais no jogo/Xbox; o harness host é temporário e não está no repositório.
 - `[ ]` Validar THP com frames reais, buffers e sincronização áudio/vídeo em cutscenes/atração (trabalho adicionado após o backlog original).
-- `[ ]` Cancelamento de reads, streaming/cache/alinhamento de áudio e testes de arquivos grandes no runtime final.
+- `[x]` Cancelamento de reads em `dvd_fs.c`: `DVDCancel`/`DVDCancelAsync`/`DVDCancelAll{,Async}` removem callbacks pendentes do bloco, marcam `DVD_STATE_CANCELED` e disparam o callback de cancelamento (semântica Aurora); harness temporário host passou. Streaming/cache/alinhamento de áudio e testes de arquivos grandes no runtime final continuam pendentes.
 - `[ ]` Confirmar callbacks assíncronos e tratamento de EOF/falha no console.
 - `[→]` O runtime final usa `files/`, não ISO montada no Xbox, conforme formato de entrega definido no Marco 3.
 
