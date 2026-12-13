@@ -1,7 +1,6 @@
 #include <stdint.h>
 
 #include <dolphin/os.h>
-#include <dolphin/dvd.h>
 #include <dolphin/ai.h>
 #include <dolphin/ar.h>
 #include <dolphin/arq.h>
@@ -114,22 +113,6 @@ void CARDSetLoadType(CARDFileType type) {}
 s32 CARDSetStatus(s32 chan, s32 fileNo, const CARDStat*  stat) { return 0; }
 s32 CARDUnmount(s32 chan) { return 0; }
 s32 CARDWrite(const CARDFileInfo* fileInfo, const void* addr, s32 length, s32 offset) { return 0; }
-s32 DVDCancel(volatile DVDCommandBlock* block) { return 0; }
-int DVDCancelAsync(DVDCommandBlock* block, DVDCBCallback callback) { return 0; }
-int DVDCancelStreamAsync(DVDCommandBlock* block, DVDCBCallback callback) { return 0; }
-BOOL DVDCheckDisk(void) { return 0; }
-BOOL DVDClose(DVDFileInfo* fileInfo) { return 0; }
-s32 DVDGetCommandBlockStatus(const DVDCommandBlock* block) { return 0; }
-s32 DVDGetDriveStatus(void) { return 0; }
-int DVDGetStreamPlayAddrAsync(DVDCommandBlock* block, DVDCBCallback callback) { return 0; }
-void DVDInit(void) {}
-BOOL DVDOpen(const char* fileName, DVDFileInfo* fileInfo) { return 0; }
-BOOL DVDPrepareStreamAsync(DVDFileInfo* fileInfo, u32 length, u32 offset, DVDCallback callback) { return 0; }
-BOOL DVDReadAsyncPrio(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset,
-                      DVDCallback callback, s32 prio) { return 0; }
-s32 DVDReadPrio(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset, s32 prio) { return 0; }
-BOOL DVDSetAutoInvalidation(BOOL autoInval) { return 0; }
-int DVDStopStreamAtEndAsync(DVDCommandBlock* block, DVDCBCallback callback) { return 0; }
 uintptr_t fhAIGetDMAStartAddr(void) { return 0; }
 int fhAIPrepareStream(void* fileInfo) { return 0; }
 void fhControlsInit(void) {}

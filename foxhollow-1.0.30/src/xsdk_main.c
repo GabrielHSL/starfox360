@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <sys/stat.h>
 
+#include <dolphin/dvd.h>
 #include <xsdk/kernel.h>
 #include <xsdk/log.h>
 #include <xsdk/thread.h>
@@ -43,6 +44,31 @@ static void probe_disc(const char* path) {
   }
 }
 
+static void probe_dvd(void) {
+  DVDFileInfo info;
+  unsigned char buffer[32];
+  s32 read;
+
+  DVDInit();
+  if (!DVDCheckDisk()) {
+    xsdk_log_write("bringup: dvd unavailable");
+    return;
+  }
+  if (!DVDOpen("/animtest/animcurv.bin", &info)) {
+    xsdk_log_write("bringup: dvd open failed");
+    return;
+  }
+  xsdk_log_write("bringup: dvd animtest/animcurv.bin offset 0x%08X length 0x%X", info.startAddr, info.length);
+  read = DVDReadPrio(&info, buffer, sizeof(buffer), 0, 2);
+  if (read == (s32)sizeof(buffer)) {
+    xsdk_log_write("bringup: dvd read %d bytes, first %02X %02X %02X %02X", read, buffer[0], buffer[1], buffer[2],
+                   buffer[3]);
+  } else {
+    xsdk_log_write("bringup: dvd read failed (%d)", read);
+  }
+  DVDClose(&info);
+}
+
 int main(void) {
   MM_QUERY_STATISTICS_RESULT memory;
   const char* disc = "game:\\Star Fox Adventures (USA) (v1.00).iso";
@@ -62,6 +88,7 @@ int main(void) {
   }
 
   probe_disc(disc);
+  probe_dvd();
 
   xsdk_log_write("bringup: done, exiting in 1 s");
   (void)xsdk_thread_sleep(1000);

@@ -65,3 +65,17 @@
 - **Decisoes tomadas:**
   - Adicionado apenas o MCP `memory` com arquivo local em `.opencode/memory.json` (ignorado no Git) para nao sobrecarregar o contexto com dezenas de schemas de ferramentas de outros MCPs.
   - Criado `scripts/build_errors.sh` para reduzir o volume de saida de `make`/`powerpc-xsdk-elf-gcc` durante o ciclo de compilacao e linkagem.
+
+## [2026-12-12] Marco 3 — DVD/ISO real no XSDK
+- **Contexto:** os stubs de DVD retornavam 0, impedindo qualquer leitura de asset. Aurora usa `nod` (C++) para o FST, inviável no ramo XSDK.
+- **Implementacao:** `port/src/xsdk/dvd_iso.c` (C, newlib stdio):
+  - Abertura da ISO por `FOXHOLLOW_ISO` (env) → `game:\foxhollow_iso.txt` (primeira linha) → candidatos `game:\Star Fox Adventures (USA) (v1.00).iso` / `game:\foxhollow.iso` / nomes relativos.
+  - `DVDInit` lê `DVDBB2` em `0x420`: `FSTPosition` (`+4`) e `FSTLength` (`+8`); carrega FST e valida contagem.
+  - Layout do FST (confirmado na ISO GSAE01): raiz de 12 bytes em `0`, `entryCount` no word `+8`; entradas de 12 bytes em `0xC + (i-1)*12`; nomes em `0xC + (entryCount-1)*12 + nameOffset`. Arquivo = `name/type`, `offset`, `length`; diretório = `name/type`, `parent`, `next`.
+  - `DVDConvertPathToEntrynum` percorre componentes case-insensitive, aceita `/` e `\`, `.` e `..`; `DVDFastOpen` grava `startAddr`/`length`; leitura usa `startAddr + offset`.
+  - Mapa `entry→parent` pré-computado (o FST não guarda parent de arquivo) para `DVDConvertEntrynumToPath`.
+  - Callback assíncrono é enfileirado e drenado em `DVDGetDriveStatus`/`DVDGetCommandBlockStatus`; `DVDRead` do jogo já chama `dvdCheckError` no loop interno. Resultado do callback = bytes lidos (positivo), compatível com o comportamento observado no Aurora e no `DvdRead_Callback`.
+- **Validacao de host:** `tools/xsdk_dvd_hosttest.sh` compila `tools/dvd_host_test.c` com `-DTARGET_PC -DAURORA -DFH_DVD_HOST_TEST`; abre e lê `/animtest/animcurv.bin`, `animtest/ANIMCURV.bin`, `/arwing/ANIM.BIN`, `/audio/data/Music.bin`, `/audio/starfoxm.sam`; confere dados contra leitura direta da ISO, callback adiado, sync/async e roundtrip entrynum→path. Resultado: `ALL OK`.
+- **Bring-up:** `src/xsdk_main.c` chama `DVDInit` e abre `/animtest/animcurv.bin`, registrando offset/len/bytes no log do console.
+- **Validacao XSDK:** `cmake --build build-xsdk` OK; `tools/xsdk_linkcheck.sh` mantém 0 símbolos indefinidos; `.xex` continua em 528 KB.
+- **Proximo passo:** entrypoint que chama `gameMain` e backend GX→PM4.
