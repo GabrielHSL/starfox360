@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include <dolphin/os.h>
@@ -10,8 +11,10 @@
 #include <dolphin/thp.h>
 #include <dolphin/vi.h>
 #include <musyx/debugger.h>
+#include <musyx/pc.h>
 #include <xsdk/kernel.h>
 #include <xsdk/log.h>
+#include <xsdk/present.h>
 
 volatile OSHeapHandle __OSCurrHeap = -1;
 
@@ -22,6 +25,44 @@ static u8* sArenaHi = sArena + FH_ARENA_BYTES;
 static u8* sHeapPos = sArena;
 static u8* sHeapEnd = sArena + FH_ARENA_BYTES;
 static u32 sRetraceCount;
+static VIRetraceCallback sPreRetraceCallback;
+static VIRetraceCallback sPostRetraceCallback;
+
+enum {
+  FH_XAUDIO_RATE = 48000,
+  FH_XAUDIO_CHANNELS = 6,
+  FH_XAUDIO_FRAME_SAMPLES = 256,
+};
+
+static RTL_CRITICAL_SECTION sMusyxLock;
+static int sMusyxLockInitialized;
+static int sMusyxReady;
+static uint32_t sMusyxDriver;
+static s16 sMusyxPcm[FH_XAUDIO_CHANNELS * FH_XAUDIO_FRAME_SAMPLES];
+static float *sMusyxFrame;
+
+static void fhMusyxEnter(void) { RtlEnterCriticalSection(&sMusyxLock); }
+static void fhMusyxLeave(void) { RtlLeaveCriticalSection(&sMusyxLock); }
+
+static void fhMusyxRenderFrame(const uint32_t *context) {
+  uint32_t driver = __atomic_load_n(&sMusyxDriver, __ATOMIC_ACQUIRE);
+  (void)context;
+  if (!driver) {
+    return;
+  }
+  memset(sMusyxPcm, 0, sizeof(sMusyxPcm));
+  if (sndPCRender(sMusyxPcm, FH_XAUDIO_FRAME_SAMPLES)) {
+    for (uint32_t sample = 0; sample < FH_XAUDIO_FRAME_SAMPLES; sample++) {
+      for (uint32_t channel = 0; channel < FH_XAUDIO_CHANNELS; channel++) {
+        sMusyxFrame[channel * FH_XAUDIO_FRAME_SAMPLES + sample] =
+            (float)sMusyxPcm[sample * FH_XAUDIO_CHANNELS + channel] / 32768.0f;
+      }
+    }
+  } else {
+    memset(sMusyxFrame, 0, FH_XAUDIO_CHANNELS * FH_XAUDIO_FRAME_SAMPLES * sizeof(float));
+  }
+  (void)XAudioSubmitRenderDriverFrame(driver, sMusyxFrame);
+}
 
 void* OSGetArenaLo(void) { return sArenaLo; }
 void* OSGetArenaHi(void) { return sArenaHi; }
@@ -72,8 +113,26 @@ BOOL OSRestoreInterrupts(BOOL level) {
 }
 
 void VIWaitForRetrace(void) {
-  sRetraceCount++;
-  xsdk_log_write("runtime: VI retrace %u", sRetraceCount);
+  XsdkPresentStats stats;
+  const int64_t interval = -10000;
+
+  do {
+    xsdk_present_stats(&stats);
+    if (stats.vblanks != sRetraceCount) {
+      break;
+    }
+    (void)KeDelayExecutionThread(0, 0, &interval);
+  } while (1);
+
+  while (sRetraceCount != stats.vblanks) {
+    sRetraceCount++;
+    if (sPreRetraceCallback) {
+      sPreRetraceCallback(sRetraceCount);
+    }
+    if (sPostRetraceCallback) {
+      sPostRetraceCallback(sRetraceCount);
+    }
+  }
 }
 u32 VIGetRetraceCount(void) { return sRetraceCount; }
 
@@ -101,30 +160,296 @@ u32 ARInit(u32* stack_index_addr, u32 num_entries) { return 0; }
 void ARQInit(void) {}
 void ARQPostRequest(ARQRequest* task, u32 owner, u32 type, u32 priority, uintptr_t source, uintptr_t dest, u32 length,
                     ARQCallback callback) {}
-s32 CARDCheck(s32 chan) { return 0; }
-s32 CARDClose(CARDFileInfo* fileInfo) { return 0; }
-s32 CARDCreate(s32 chan, const char* fileName, u32 size, CARDFileInfo* fileInfo) { return 0; }
-s32 CARDDelete(s32 chan, const char* fileName) { return 0; }
-s32 CARDFormat(s32 chan) { return 0; }
-s32 CARDGetSerialNo(s32 chan, u64* serialNo) { return 0; }
-s32 CARDGetStatus(s32 chan, s32 fileNo, CARDStat* stat) { return 0; }
-void CARDInit(const char* game, const char* maker) {}
-s32 CARDMount(s32 chan, void* workArea, CARDCallback detachCallback) { return 0; }
-s32 CARDOpen(s32 chan, const char* fileName, CARDFileInfo* fileInfo) { return 0; }
-s32 CARDProbeEx(s32 chan, s32* memSize, s32* sectorSize) { return 0; }
-s32 CARDRead(const CARDFileInfo*  fileInfo, void*  addr, s32 length, s32 offset) { return 0; }
-void CARDSetCardImagePath(const char*, s32 chan) {}
-void CARDSetLoadType(CARDFileType type) {}
-s32 CARDSetStatus(s32 chan, s32 fileNo, const CARDStat*  stat) { return 0; }
-s32 CARDUnmount(s32 chan) { return 0; }
-s32 CARDWrite(const CARDFileInfo* fileInfo, const void* addr, s32 length, s32 offset) { return 0; }
+enum {
+  FH_CARD_CHANNELS = 2,
+  FH_CARD_OPEN_FILES = 8,
+  FH_CARD_MAX_FILE_BYTES = 16 * 1024 * 1024,
+  FH_CARD_PATH_BYTES = 128,
+};
+
+typedef struct {
+  FILE* stream;
+  s32 chan;
+  char name[CARD_FILENAME_MAX];
+} FhCardOpenFile;
+
+static FhCardOpenFile sCardOpenFiles[FH_CARD_OPEN_FILES];
+static u32 sCardMountedMask;
+static u8 sCardGameName[4] = {'G', 'S', 'A', 'E'};
+static u8 sCardCompany[2] = {'0', '1'};
+
+static s32 fhCardPath(s32 chan, const char* name, char path[FH_CARD_PATH_BYTES]) {
+  size_t length = 0;
+  if (chan < 0 || chan >= FH_CARD_CHANNELS) return CARD_RESULT_WRONGDEVICE;
+  if (!name) return CARD_RESULT_ENCODING;
+  while (length < CARD_FILENAME_MAX && name[length]) length++;
+  if (length == 0) return CARD_RESULT_ENCODING;
+  if (length >= CARD_FILENAME_MAX) return CARD_RESULT_NAMETOOLONG;
+  if ((length == 1 && name[0] == '.') || (length == 2 && name[0] == '.' && name[1] == '.')) {
+    return CARD_RESULT_ENCODING;
+  }
+  for (size_t i = 0; i < length; i++) {
+    const char c = name[i];
+    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+          c == '_' || c == '-' || c == '.')) {
+      return CARD_RESULT_ENCODING;
+    }
+  }
+  const int pathLength = snprintf(path, FH_CARD_PATH_BYTES, "game:\\saves\\%s", name);
+  if (pathLength < 0 || pathLength >= FH_CARD_PATH_BYTES) return CARD_RESULT_NAMETOOLONG;
+  return CARD_RESULT_READY;
+}
+
+static FhCardOpenFile* fhCardOpenFile(s32 chan, s32 fileNo) {
+  if (fileNo <= 0 || fileNo > FH_CARD_OPEN_FILES) return 0;
+  FhCardOpenFile* openFile = &sCardOpenFiles[fileNo - 1];
+  return openFile->stream && openFile->chan == chan ? openFile : 0;
+}
+
+static s32 fhCardTrackFile(s32 chan, const char* name, FILE* stream, s32 length, CARDFileInfo* fileInfo) {
+  for (s32 index = 0; index < FH_CARD_OPEN_FILES; index++) {
+    FhCardOpenFile* openFile = &sCardOpenFiles[index];
+    if (openFile->stream) continue;
+    openFile->stream = stream;
+    openFile->chan = chan;
+    memcpy(openFile->name, name, strlen(name) + 1);
+    fileInfo->chan = chan;
+    fileInfo->fileNo = index + 1;
+    fileInfo->offset = 0;
+    fileInfo->length = length;
+    fileInfo->iBlock = 0;
+    return CARD_RESULT_READY;
+  }
+  return CARD_RESULT_LIMIT;
+}
+
+s32 CARDCheck(s32 chan) {
+  if (chan < 0 || chan >= FH_CARD_CHANNELS) return CARD_RESULT_WRONGDEVICE;
+  return (sCardMountedMask & (1u << chan)) ? CARD_RESULT_READY : CARD_RESULT_NOCARD;
+}
+
+s32 CARDClose(CARDFileInfo* fileInfo) {
+  FhCardOpenFile* openFile;
+  if (!fileInfo || !(openFile = fhCardOpenFile(fileInfo->chan, fileInfo->fileNo))) return CARD_RESULT_NOFILE;
+  FILE* stream = openFile->stream;
+  memset(openFile, 0, sizeof(*openFile));
+  return fclose(stream) == 0 ? CARD_RESULT_READY : CARD_RESULT_IOERROR;
+}
+
+s32 CARDCreate(s32 chan, const char* fileName, u32 size, CARDFileInfo* fileInfo) {
+  char path[FH_CARD_PATH_BYTES];
+  FILE* stream;
+  s32 result;
+  u32 remaining = size;
+  static const u8 zeros[512];
+  if (chan < 0 || chan >= FH_CARD_CHANNELS) return CARD_RESULT_WRONGDEVICE;
+  if (!(sCardMountedMask & (1u << chan))) return CARD_RESULT_NOCARD;
+  if (!fileInfo) return CARD_RESULT_ENCODING;
+  if (size > FH_CARD_MAX_FILE_BYTES) return CARD_RESULT_INSSPACE;
+  result = fhCardPath(chan, fileName, path);
+  if (result != CARD_RESULT_READY) return result;
+  stream = fopen(path, "rb");
+  if (stream) {
+    fclose(stream);
+    return CARD_RESULT_EXIST;
+  }
+  stream = fopen(path, "wb+");
+  if (!stream) return CARD_RESULT_IOERROR;
+  while (remaining) {
+    const size_t count = remaining < sizeof(zeros) ? remaining : sizeof(zeros);
+    if (fwrite(zeros, 1, count, stream) != count) {
+      fclose(stream);
+      remove(path);
+      return CARD_RESULT_IOERROR;
+    }
+    remaining -= (u32)count;
+  }
+  if (fflush(stream) != 0 || fseek(stream, 0, SEEK_SET) != 0) {
+    fclose(stream);
+    remove(path);
+    return CARD_RESULT_IOERROR;
+  }
+  result = fhCardTrackFile(chan, fileName, stream, (s32)size, fileInfo);
+  if (result != CARD_RESULT_READY) {
+    fclose(stream);
+    remove(path);
+  }
+  return result;
+}
+
+s32 CARDDelete(s32 chan, const char* fileName) {
+  char path[FH_CARD_PATH_BYTES];
+  s32 result;
+  if (chan < 0 || chan >= FH_CARD_CHANNELS) return CARD_RESULT_WRONGDEVICE;
+  if (!(sCardMountedMask & (1u << chan))) return CARD_RESULT_NOCARD;
+  result = fhCardPath(chan, fileName, path);
+  if (result != CARD_RESULT_READY) return result;
+  if (remove(path) == 0) return CARD_RESULT_READY;
+  return CARD_RESULT_NOFILE;
+}
+
+s32 CARDFormat(s32 chan) { return CARDCheck(chan); }
+s32 CARDGetSerialNo(s32 chan, u64* serialNo) {
+  if (!serialNo) return CARD_RESULT_FATAL_ERROR;
+  if (CARDCheck(chan) != CARD_RESULT_READY) return CARDCheck(chan);
+  *serialNo = 0x4753414530310001ull;
+  return CARD_RESULT_READY;
+}
+
+s32 CARDGetStatus(s32 chan, s32 fileNo, CARDStat* stat) {
+  FhCardOpenFile* openFile = fhCardOpenFile(chan, fileNo);
+  long current;
+  long length;
+  if (!stat || !openFile) return CARD_RESULT_NOFILE;
+  current = ftell(openFile->stream);
+  if (current < 0 || fseek(openFile->stream, 0, SEEK_END) != 0) return CARD_RESULT_IOERROR;
+  length = ftell(openFile->stream);
+  if (length < 0 || fseek(openFile->stream, current, SEEK_SET) != 0) return CARD_RESULT_IOERROR;
+  memset(stat, 0, sizeof(*stat));
+  memcpy(stat->fileName, openFile->name, strlen(openFile->name) + 1);
+  stat->length = (u32)length;
+  memcpy(stat->gameName, sCardGameName, sizeof(stat->gameName));
+  memcpy(stat->company, sCardCompany, sizeof(stat->company));
+  stat->iconAddr = UINT32_MAX;
+  stat->commentAddr = UINT32_MAX;
+  return CARD_RESULT_READY;
+}
+
+void CARDInit(const char* game, const char* maker) {
+  if (game) memcpy(sCardGameName, game, sizeof(sCardGameName));
+  if (maker) memcpy(sCardCompany, maker, sizeof(sCardCompany));
+}
+
+s32 CARDMount(s32 chan, void* workArea, CARDCallback detachCallback) {
+  (void)workArea;
+  (void)detachCallback;
+  if (chan < 0 || chan >= FH_CARD_CHANNELS) return CARD_RESULT_WRONGDEVICE;
+  sCardMountedMask |= 1u << chan;
+  return CARD_RESULT_READY;
+}
+
+s32 CARDOpen(s32 chan, const char* fileName, CARDFileInfo* fileInfo) {
+  char path[FH_CARD_PATH_BYTES];
+  FILE* stream;
+  long length;
+  s32 result;
+  if (chan < 0 || chan >= FH_CARD_CHANNELS) return CARD_RESULT_WRONGDEVICE;
+  if (!(sCardMountedMask & (1u << chan))) return CARD_RESULT_NOCARD;
+  if (!fileInfo) return CARD_RESULT_ENCODING;
+  result = fhCardPath(chan, fileName, path);
+  if (result != CARD_RESULT_READY) return result;
+  stream = fopen(path, "rb+");
+  if (!stream) return CARD_RESULT_NOFILE;
+  if (fseek(stream, 0, SEEK_END) != 0 || (length = ftell(stream)) < 0 || length > INT32_MAX ||
+      fseek(stream, 0, SEEK_SET) != 0) {
+    fclose(stream);
+    return CARD_RESULT_IOERROR;
+  }
+  result = fhCardTrackFile(chan, fileName, stream, (s32)length, fileInfo);
+  if (result != CARD_RESULT_READY) fclose(stream);
+  return result;
+}
+
+s32 CARDProbeEx(s32 chan, s32* memSize, s32* sectorSize) {
+  if (chan < 0 || chan >= FH_CARD_CHANNELS) return CARD_RESULT_WRONGDEVICE;
+  if (memSize) *memSize = FH_CARD_MAX_FILE_BYTES;
+  if (sectorSize) *sectorSize = 0x2000;
+  return CARD_RESULT_READY;
+}
+
+s32 CARDRead(const CARDFileInfo* fileInfo, void* addr, s32 length, s32 offset) {
+  FhCardOpenFile* openFile;
+  if (!fileInfo || (length && !addr) || length < 0 || offset < 0) return CARD_RESULT_IOERROR;
+  openFile = fhCardOpenFile(fileInfo->chan, fileInfo->fileNo);
+  if (!openFile) return CARD_RESULT_NOFILE;
+  if (offset > fileInfo->length || length > fileInfo->length - offset) return CARD_RESULT_IOERROR;
+  if (fseek(openFile->stream, offset, SEEK_SET) != 0 || fread(addr, 1, (size_t)length, openFile->stream) != (size_t)length) {
+    return CARD_RESULT_IOERROR;
+  }
+  return CARD_RESULT_READY;
+}
+
+void CARDSetCardImagePath(const char* path, s32 chan) { (void)path; (void)chan; }
+void CARDSetLoadType(CARDFileType type) { (void)type; }
+
+s32 CARDSetStatus(s32 chan, s32 fileNo, const CARDStat* stat) {
+  if (!stat) return CARD_RESULT_ENCODING;
+  return fhCardOpenFile(chan, fileNo) ? CARD_RESULT_READY : CARD_RESULT_NOFILE;
+}
+
+s32 CARDUnmount(s32 chan) {
+  if (chan < 0 || chan >= FH_CARD_CHANNELS) return CARD_RESULT_WRONGDEVICE;
+  for (s32 index = 0; index < FH_CARD_OPEN_FILES; index++) {
+    FhCardOpenFile* openFile = &sCardOpenFiles[index];
+    if (openFile->stream && openFile->chan == chan) {
+      fclose(openFile->stream);
+      memset(openFile, 0, sizeof(*openFile));
+    }
+  }
+  sCardMountedMask &= ~(1u << chan);
+  return CARD_RESULT_READY;
+}
+
+s32 CARDWrite(const CARDFileInfo* fileInfo, const void* addr, s32 length, s32 offset) {
+  FhCardOpenFile* openFile;
+  if (!fileInfo || (length && !addr) || length < 0 || offset < 0) return CARD_RESULT_IOERROR;
+  openFile = fhCardOpenFile(fileInfo->chan, fileInfo->fileNo);
+  if (!openFile) return CARD_RESULT_NOFILE;
+  if (offset > fileInfo->length || length > fileInfo->length - offset) return CARD_RESULT_IOERROR;
+  if (fseek(openFile->stream, offset, SEEK_SET) != 0 || fwrite(addr, 1, (size_t)length, openFile->stream) != (size_t)length ||
+      fflush(openFile->stream) != 0) {
+    return CARD_RESULT_IOERROR;
+  }
+  return CARD_RESULT_READY;
+}
 uintptr_t fhAIGetDMAStartAddr(void) { return 0; }
 int fhAIPrepareStream(void* fileInfo) { return 0; }
 void fhControlsInit(void) {}
 void fhControlsUpdate(void) {}
-void fhMusyxConfigure(void) {}
-void fhMusyxStartOutput(void) {}
-void fhMusyxStopOutput(void) {}
+void fhMusyxConfigure(void) {
+  const SND_PC_CONFIG config = {FH_XAUDIO_RATE, FH_XAUDIO_CHANNELS};
+  if (!sMusyxLockInitialized) {
+    RtlInitializeCriticalSection(&sMusyxLock);
+    sMusyxLockInitialized = 1;
+  }
+  if (!sMusyxFrame) {
+    sMusyxFrame = MmAllocatePhysicalMemoryEx(
+        0, FH_XAUDIO_CHANNELS * FH_XAUDIO_FRAME_SAMPLES * sizeof(float), PAGE_READWRITE, 0, UINT32_MAX, 0);
+  }
+  if (!sMusyxFrame) {
+    xsdk_log_write("audio: XAudio frame allocation failed");
+    return;
+  }
+  if (!sndPCSetSynchronization(fhMusyxEnter, fhMusyxLeave)) {
+    xsdk_log_write("audio: MusyX synchronization setup failed");
+    return;
+  }
+  if (!sndPCConfigure(&config)) {
+    xsdk_log_write("audio: MusyX XAudio format setup failed");
+    return;
+  }
+  sMusyxReady = 1;
+}
+void fhMusyxStartOutput(void) {
+  const XAUDIO_RENDER_DRIVER_CLIENT client = {fhMusyxRenderFrame, 0};
+  if (!sMusyxReady || __atomic_load_n(&sMusyxDriver, __ATOMIC_ACQUIRE)) {
+    return;
+  }
+  uint32_t driver = 0;
+  const uint32_t result = XAudioRegisterRenderDriverClient(&client, &driver);
+  if (result != ERROR_SUCCESS) {
+    xsdk_log_write("audio: XAudio client registration failed 0x%08X", (unsigned)result);
+    return;
+  }
+  __atomic_store_n(&sMusyxDriver, driver, __ATOMIC_RELEASE);
+  xsdk_log_write("audio: XAudio renderer active driver=%u", (unsigned)driver);
+}
+void fhMusyxStopOutput(void) {
+  uint32_t driver = __atomic_exchange_n(&sMusyxDriver, 0, __ATOMIC_ACQ_REL);
+  if (driver && XAudioUnregisterRenderDriverClient(driver) != ERROR_SUCCESS) {
+    xsdk_log_write("audio: XAudio client unregistration failed driver=%u", (unsigned)driver);
+  }
+}
 void fhNoteMapLoaded(int mapId) {}
 bool8 musyxDebuggerConsumeStepFrame(void) { return 0; }
 bool8 musyxDebuggerIsPaused(void) { return 0; }
@@ -146,77 +471,217 @@ OSErrorHandler OSSetErrorHandler(OSError error, OSErrorHandler handler) { return
 void OSSetProgressiveMode(u32 on) {}
 void OSSetSaveRegion(void* start, void* end) {}
 void OSSetSoundMode(u32 mode) {}
-void PADClamp(PADStatus* status) {}
-void PADControlMotor(u32 chan, u32 cmd) {
-  INPUT_VIBRATION vibration;
-  memset(&vibration, 0, sizeof(vibration));
-  if ((cmd & 1u) == 0) {
-    vibration.left_motor_speed = 65535;
+static const u32 sPadChannelBits[PAD_CHANMAX] = {
+    PAD_CHAN0_BIT, PAD_CHAN1_BIT, PAD_CHAN2_BIT, PAD_CHAN3_BIT};
+static u32 sPadConnectedMask;
+static s16 sPadCenter[PAD_CHANMAX][4];
+static PADKeyButtonBinding sPadKeyButtons[PAD_CHANMAX][PAD_BUTTON_COUNT];
+static PADKeyAxisBinding sPadKeyAxes[PAD_CHANMAX][PAD_BUTTON_COUNT];
+static int sPadKeyButtonsReady[PAD_CHANMAX];
+static int sPadKeyAxesReady[PAD_CHANMAX];
+static int sPadKeyboardActive[PAD_CHANMAX];
+
+static s8 fhPadScaleAxis(s16 value, s16 center) {
+  int32_t scaled = ((int32_t)value - center) / 256;
+  if (scaled > 127) scaled = 127;
+  if (scaled < -128) scaled = -128;
+  return (s8)scaled;
+}
+
+static void fhPadClampStick(s8* px, s8* py, int max, int xy, int min) {
+  int x = *px;
+  int y = *py;
+  int signX = x < 0 ? -1 : 1;
+  int signY = y < 0 ? -1 : 1;
+  int d;
+
+  if (x < 0) x = -x;
+  if (y < 0) y = -y;
+  x = x <= min ? 0 : x - min;
+  y = y <= min ? 0 : y - min;
+  if (x == 0 && y == 0) {
+    *px = 0;
+    *py = 0;
+    return;
   }
-  if ((cmd & 2u) == 0) {
+  x = x * max / (127 - min);
+  y = y * max / (127 - min);
+  if (y <= x) {
+    d = xy * x + (max - xy) * y;
+  } else {
+    d = xy * y + (max - xy) * x;
+  }
+  if (xy * max < d) {
+    x = xy * max * x / d;
+    y = xy * max * y / d;
+  }
+  *px = (s8)(signX * x);
+  *py = (s8)(signY * y);
+}
+
+static void fhPadClampTrigger(u8* trigger) {
+  if (*trigger <= 30) {
+    *trigger = 0;
+  } else {
+    if (*trigger > 180) *trigger = 180;
+    *trigger = (u8)(*trigger - 30);
+  }
+}
+
+void PADClamp(PADStatus* status) {
+  if (!status) return;
+  for (u32 port = 0; port < PAD_CHANMAX; port++) {
+    if (status[port].err != PAD_ERR_NONE) continue;
+    fhPadClampStick(&status[port].stickX, &status[port].stickY, 72, 40, 15);
+    fhPadClampStick(&status[port].substickX, &status[port].substickY, 59, 31, 15);
+    fhPadClampTrigger(&status[port].triggerLeft);
+    fhPadClampTrigger(&status[port].triggerRight);
+  }
+}
+
+void PADControlMotor(u32 chan, u32 cmd) {
+  INPUT_VIBRATION vibration = {0, 0};
+  if (chan >= PAD_CHANMAX) return;
+  if (cmd == PAD_MOTOR_RUMBLE) {
+    vibration.left_motor_speed = 65535;
     vibration.right_motor_speed = 65535;
   }
-  (void)XamInputSetState((uint32_t)chan, 0, &vibration);
+  (void)XamInputSetState(chan, 0, &vibration);
 }
-PADKeyButtonBinding* PADGetKeyButtonBindings(u32 port, u32* buttonCount) { return 0; }
-BOOL PADInit() {
+
+PADKeyButtonBinding* PADGetKeyButtonBindings(u32 port, u32* buttonCount) {
+  if (port >= PAD_CHANMAX || !sPadKeyButtonsReady[port]) return 0;
+  if (buttonCount) *buttonCount = PAD_BUTTON_COUNT;
+  return sPadKeyButtons[port];
+}
+
+PADKeyAxisBinding* PADGetKeyAxisBindings(u32 port, u32* axisCount) {
+  if (port >= PAD_CHANMAX || !sPadKeyAxesReady[port]) return 0;
+  if (axisCount) *axisCount = PAD_AXIS_COUNT;
+  return sPadKeyAxes[port];
+}
+
+BOOL PADInit(void) {
   INPUT_STATE state;
-  uint32_t result = XamInputGetState(0, 0, &state);
-  xsdk_log_write("runtime: PADInit XamInputGetState 0x%08X", (unsigned)result);
-  return result == ERROR_SUCCESS ? TRUE : FALSE;
+  sPadConnectedMask = 0;
+  for (u32 port = 0; port < PAD_CHANMAX; port++) {
+    if (XamInputGetState(port, 0, &state) == ERROR_SUCCESS) {
+      sPadConnectedMask |= sPadChannelBits[port];
+    }
+  }
+  xsdk_log_write("input: PADInit connected-mask=0x%08X", (unsigned)sPadConnectedMask);
+  return TRUE;
 }
+
 u32 PADRead(PADStatus* status) {
-  INPUT_STATE state;
-  uint32_t result;
-  u16 button = 0;
-  if (status == NULL) {
-    return 0;
+  u32 connectedMask = 0;
+  if (!status) return PAD_ERR_TRANSFER;
+  memset(status, 0, sizeof(PADStatus) * PAD_CHANMAX);
+  for (u32 port = 0; port < PAD_CHANMAX; port++) {
+    INPUT_STATE state;
+    PADStatus* current = &status[port];
+    const uint32_t result = XamInputGetState(port, 0, &state);
+    if (result != ERROR_SUCCESS) {
+      current->err = PAD_ERR_NO_CONTROLLER;
+      continue;
+    }
+    u16 button = 0;
+    const u16 native = state.gamepad.buttons;
+    if (native & INPUT_GAMEPAD_DPAD_UP) button |= PAD_BUTTON_UP;
+    if (native & INPUT_GAMEPAD_DPAD_DOWN) button |= PAD_BUTTON_DOWN;
+    if (native & INPUT_GAMEPAD_DPAD_LEFT) button |= PAD_BUTTON_LEFT;
+    if (native & INPUT_GAMEPAD_DPAD_RIGHT) button |= PAD_BUTTON_RIGHT;
+    if (native & INPUT_GAMEPAD_A) button |= PAD_BUTTON_A;
+    if (native & INPUT_GAMEPAD_B) button |= PAD_BUTTON_B;
+    if (native & INPUT_GAMEPAD_X) button |= PAD_BUTTON_X;
+    if (native & INPUT_GAMEPAD_Y) button |= PAD_BUTTON_Y;
+    if (native & INPUT_GAMEPAD_START) button |= PAD_BUTTON_START;
+    if (native & INPUT_GAMEPAD_BACK) button |= PAD_BUTTON_BACK;
+    if (native & INPUT_GAMEPAD_GUIDE) button |= PAD_BUTTON_GUIDE;
+    if (native & INPUT_GAMEPAD_LEFT_THUMB) button |= PAD_BUTTON_LEFT_STICK;
+    if (native & INPUT_GAMEPAD_RIGHT_THUMB) button |= PAD_BUTTON_RIGHT_STICK;
+    if ((native & INPUT_GAMEPAD_LEFT_SHOULDER) || state.gamepad.left_trigger > 30) button |= PAD_TRIGGER_L;
+    if ((native & INPUT_GAMEPAD_RIGHT_SHOULDER) || state.gamepad.right_trigger > 30) button |= PAD_TRIGGER_R;
+    current->button = button;
+    current->stickX = fhPadScaleAxis(state.gamepad.thumb_lx, sPadCenter[port][0]);
+    current->stickY = fhPadScaleAxis(state.gamepad.thumb_ly, sPadCenter[port][1]);
+    current->substickX = fhPadScaleAxis(state.gamepad.thumb_rx, sPadCenter[port][2]);
+    current->substickY = fhPadScaleAxis(state.gamepad.thumb_ry, sPadCenter[port][3]);
+    current->triggerLeft = state.gamepad.left_trigger;
+    current->triggerRight = state.gamepad.right_trigger;
+    current->err = PAD_ERR_NONE;
+    connectedMask |= sPadChannelBits[port];
   }
-  memset(status, 0, sizeof(*status));
-  result = XamInputGetState(0, 0, &state);
-  if (result != ERROR_SUCCESS) {
-    status->err = -1;
-    return 0;
+  if (connectedMask != sPadConnectedMask) {
+    xsdk_log_write("input: PAD hotplug connected-mask=0x%08X", (unsigned)connectedMask);
+    sPadConnectedMask = connectedMask;
   }
-  if (state.gamepad.buttons & INPUT_GAMEPAD_DPAD_UP) button |= PAD_BUTTON_UP;
-  if (state.gamepad.buttons & INPUT_GAMEPAD_DPAD_DOWN) button |= PAD_BUTTON_DOWN;
-  if (state.gamepad.buttons & INPUT_GAMEPAD_DPAD_LEFT) button |= PAD_BUTTON_LEFT;
-  if (state.gamepad.buttons & INPUT_GAMEPAD_DPAD_RIGHT) button |= PAD_BUTTON_RIGHT;
-  if (state.gamepad.buttons & INPUT_GAMEPAD_A) button |= PAD_BUTTON_A;
-  if (state.gamepad.buttons & INPUT_GAMEPAD_B) button |= PAD_BUTTON_B;
-  if (state.gamepad.buttons & INPUT_GAMEPAD_X) button |= PAD_BUTTON_X;
-  if (state.gamepad.buttons & INPUT_GAMEPAD_Y) button |= PAD_BUTTON_Y;
-  if (state.gamepad.buttons & INPUT_GAMEPAD_START) button |= PAD_BUTTON_START;
-  if (state.gamepad.buttons & INPUT_GAMEPAD_BACK) button |= PAD_BUTTON_BACK;
-  if (state.gamepad.buttons & INPUT_GAMEPAD_LEFT_SHOULDER) button |= PAD_TRIGGER_L;
-  if (state.gamepad.buttons & INPUT_GAMEPAD_RIGHT_SHOULDER) button |= PAD_TRIGGER_R;
-  status->button = button;
-  status->stickX = (s8)(state.gamepad.thumb_lx >> 8);
-  status->stickY = (s8)(state.gamepad.thumb_ly >> 8);
-  status->substickX = (s8)(state.gamepad.thumb_rx >> 8);
-  status->substickY = (s8)(state.gamepad.thumb_ry >> 8);
-  status->triggerLeft = state.gamepad.left_trigger;
-  status->triggerRight = state.gamepad.right_trigger;
-  status->err = 0;
-  return PAD_CHAN0_BIT;
+  return connectedMask;
 }
-BOOL PADRecalibrate(u32 mask) { return 0; }
-BOOL PADReset(u32 mask) { return 0; }
-BOOL PADSetKeyAxisBindings(u32 port, PADKeyAxisBinding bindings[PAD_BUTTON_COUNT]) { return 0; }
-void PADSetKeyboardActive(u32 port, BOOL active) {}
-BOOL PADSetKeyButtonBindings(u32 port, PADKeyButtonBinding bindings[PAD_BUTTON_COUNT]) { return 0; }
+
+BOOL PADRecalibrate(u32 mask) {
+  for (u32 port = 0; port < PAD_CHANMAX; port++) {
+    if (!(mask & sPadChannelBits[port])) continue;
+    INPUT_STATE state;
+    if (XamInputGetState(port, 0, &state) != ERROR_SUCCESS) {
+      memset(sPadCenter[port], 0, sizeof(sPadCenter[port]));
+      continue;
+    }
+    const s16 axes[4] = {state.gamepad.thumb_lx, state.gamepad.thumb_ly,
+                         state.gamepad.thumb_rx, state.gamepad.thumb_ry};
+    for (u32 axis = 0; axis < 4; axis++) {
+      int32_t value = axes[axis];
+      sPadCenter[port][axis] = value > -4096 && value < 4096 ? axes[axis] : 0;
+    }
+  }
+  return TRUE;
+}
+
+BOOL PADReset(u32 mask) {
+  (void)mask;
+  return TRUE;
+}
+
+BOOL PADSetKeyAxisBindings(u32 port, PADKeyAxisBinding bindings[PAD_BUTTON_COUNT]) {
+  if (port >= PAD_CHANMAX || !bindings) return FALSE;
+  memcpy(sPadKeyAxes[port], bindings, sizeof(PADKeyAxisBinding) * PAD_AXIS_COUNT);
+  sPadKeyAxesReady[port] = 1;
+  return TRUE;
+}
+void PADSetKeyboardActive(u32 port, BOOL active) {
+  if (port < PAD_CHANMAX) sPadKeyboardActive[port] = active != FALSE;
+}
+BOOL PADSetKeyButtonBindings(u32 port, PADKeyButtonBinding bindings[PAD_BUTTON_COUNT]) {
+  if (port >= PAD_CHANMAX || !bindings) return FALSE;
+  memcpy(sPadKeyButtons[port], bindings, sizeof(PADKeyButtonBinding) * PAD_BUTTON_COUNT);
+  sPadKeyButtonsReady[port] = 1;
+  return TRUE;
+}
 u32 THPAudioDecode(s16* audioBuffer, const u8* audioFrame, s32 flag) { return 0; }
 BOOL THPInit(void) { return 0; }
 s32 THPVideoDecode(const void* file, void* tileY, void* tileU, void* tileV, void* work) { return 0; }
-void VIConfigure(const GXRenderModeObj *rm) {}
-void VIFlush(void) {}
-u32 VIGetDTVStatus(void) { return 0; }
+void VIConfigure(const GXRenderModeObj *rm) { (void)rm; }
+void VIFlush(void) { __asm__ volatile("sync" ::: "memory"); }
+u32 VIGetDTVStatus(void) { return 1; }
 u32 VIGetNextField(void) { return 0; }
 u32 VIGetTvFormat(void) { return 0; }
 void VIInit(void) {
-  xsdk_log_write("runtime: VIInit retrace stub");
+  XsdkPresentStats stats;
+  xsdk_present_stats(&stats);
+  sRetraceCount = stats.vblanks;
+  sPreRetraceCallback = 0;
+  sPostRetraceCallback = 0;
+  xsdk_log_write("runtime: VIInit retrace=%u", sRetraceCount);
 }
 void VISetBlack(BOOL black) {}
 void VISetNextFrameBuffer(void *fb) {}
-VIRetraceCallback VISetPostRetraceCallback(VIRetraceCallback cb) { return 0; }
-VIRetraceCallback VISetPreRetraceCallback(VIRetraceCallback cb) { return 0; }
+VIRetraceCallback VISetPostRetraceCallback(VIRetraceCallback cb) {
+  VIRetraceCallback previous = sPostRetraceCallback;
+  sPostRetraceCallback = cb;
+  return previous;
+}
+VIRetraceCallback VISetPreRetraceCallback(VIRetraceCallback cb) {
+  VIRetraceCallback previous = sPreRetraceCallback;
+  sPreRetraceCallback = cb;
+  return previous;
+}
