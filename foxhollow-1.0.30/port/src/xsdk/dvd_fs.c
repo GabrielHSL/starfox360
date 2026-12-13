@@ -5,6 +5,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
+#include <dolphin/ai.h>
 #include <dolphin/dvd.h>
 
 #ifndef FH_DVD_HOST_TEST
@@ -578,9 +579,14 @@ int DVDGetStreamPlayAddrAsync(DVDCommandBlock* block, DVDCBCallback callback) {
     return FALSE;
   }
   if (callback != NULL) {
-    callback(0, block);
+    callback((s32)AIGetStreamPlayState(), block);
   }
   return TRUE;
+}
+
+s32 DVDGetStreamPlayAddr(DVDCommandBlock* block) {
+  (void)block;
+  return (s32)AIGetStreamPlayState();
 }
 
 int DVDStopStreamAtEndAsync(DVDCommandBlock* block, DVDCBCallback callback) {
