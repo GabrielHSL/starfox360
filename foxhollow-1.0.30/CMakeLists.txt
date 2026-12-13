@@ -70,7 +70,7 @@ if (XSDK)
             port/src/os_thread_shim.c
             port/src/ppc_shim.c
             port/src/xsdk/gx_stub.c
-            port/src/xsdk/dvd_iso.c
+            port/src/xsdk/dvd_fs.c
             port/src/xsdk/runtime_stub.c
             extern/aurora/lib/dolphin/mtx/mtx.c
             extern/aurora/lib/dolphin/mtx/mtx44.c

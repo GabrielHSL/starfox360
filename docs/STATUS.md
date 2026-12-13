@@ -20,7 +20,7 @@
 
 ### DVD/ISO (concluído)
 
-- `port/src/xsdk/dvd_iso.c` substitui os stubs de DVD por leitura real da ISO:
+- `port/src/xsdk/dvd_iso.c` implementa o backend legado de leitura direta da ISO:
   - Abre a ISO com `fopen`/`fseek`/`fread` do newlib (caminhos do kernel `game:\...`).
   - Ordem de resolução: `FOXHOLLOW_ISO` (env) → primeira linha de `game:\foxhollow_iso.txt` → candidatos `game:\Star Fox Adventures (USA) (v1.00).iso`, `game:\foxhollow.iso`, e os mesmos nomes sem prefixo (host).
   - Lê o `DVDBB2` em `0x420` (FST position/length), carrega o FST e valida `entryCount`.
@@ -56,6 +56,7 @@
 - **Link completo (whole-archive) OK:** `./foxhollow-1.0.30/tools/xsdk_linkcheck.sh` → `build-xsdk/linkcheck` (~25 MB ELF), **0 símbolos indefinidos**.
   - Cobre `libgame.a` inteira + `foxhollow_port` + `musyx` + `libxsdk.a` + libstdc++/libc/libm/libgcc.
 - **DVD/ISO:** teste de host passou em todos os 5 arquivos e no roundtrip de path; `.xex` inclui `DVDInit`/`DVDOpen`/`DVDReadPrio`, o probe e o link completo de `gameMain`.
+- `port/src/xsdk/dvd_fs.c` implementa o backend final por arquivos extraídos: resolve caminhos case-insensitivamente em `files/`, lê por `fseek/fread`, mantém a API DVD e callbacks positivos.
 - **Formato final definido:** a ISO não deve ser usada no console. O build de release extrairá o FST da ISO no host e produzirá uma pasta lançável pela dashboard contendo `default.xex`, `sys/`, `files/` e `saves/`.
 - **Extração/pacote implementados:** `tools/extract_gcn_iso.py` extrai 3410 arquivos GSAE01 em uma árvore `sys/`/`files/`/`saves/`; `tools/package_xbox360.py` gera `default.xex` nessa pasta; `tools/validate_xbox360_release.py` valida os arquivos críticos.
 
@@ -67,12 +68,12 @@
 - `src/xsdk_main.c` integrado: executa probe de disco e de DVD, registra argc/argv e chama `gameMain(argc, argv)` quando a ISO está presente (ou pode ser bypassado via `game:\\foxhollow_probe.txt`).
 - Bootstrap gráfico XSDK: `xsdk_gpu_open()` antes da apresentação e `xsdk_present_open(XSDK_DISPLAY_720P, 2, 1, ...)`; apresentação/GPU são fechadas em todos os caminhos de saída.
 - O executável completo (`build-xsdk/foxhollow.xex`, ~73.9 MB) linka `libgame.a`, `foxhollow_port`, `musyx` e `libxsdk.a` (linkcheck com 0 símbolos indefinidos).
-- O probe de DVD atual ainda lê a ISO no host/console, mas esta etapa será substituída pelo runtime de arquivos extraídos (`dvd_fs.c`) no formato final de release.
+- O runtime XSDK final usa `dvd_fs.c`; `dvd_iso.c` permanece disponível somente como backend legado de teste/host.
 - GOD/CON/PIRS não são gerados pelo SDK atual; a entrega inicial será uma pasta com `default.xex` lançável por Aurora/FSD.
 
 ## Próxima ação imediata (Marco 3)
 
-1. Extrair os arquivos da ISO no host e criar `dvd_fs.c` para ler `sys/` e `files/` sem ISO no Xbox.
+1. Validar `dvd_fs.c` no console com a pasta extraída e corrigir nomes/caminhos restantes.
 2. Gerar uma pasta final com `default.xex`, `sys/`, `files/` e `saves/`.
 3. Portar GX para `xsdk/gpu.h` (PM4): começar por vertex/tev/estado e um present simples (`xsdk/display.h`/`present.h`).
 4. Conectar `port/src/musyx_output.c` a `XAudioRegisterRenderDriverClient`/`XAudioSubmitRenderDriverFrame`.
