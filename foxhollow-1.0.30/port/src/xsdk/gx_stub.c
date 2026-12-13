@@ -1,6 +1,7 @@
 #include <dolphin/gx.h>
 #include "xsdk_gx_frame.h"
 #include "xsdk_gx_capture.h"
+#include "xsdk_gx_matrix.h"
 
 void GXBegin(GXPrimitive type, GXVtxFmt vtxfmt, u16 nverts) {
   fhGXCaptureBegin(type, vtxfmt, nverts);
@@ -23,6 +24,7 @@ void GXDrawTorus(f32 rc, u8 numc, u8 numt) {}
 void GXEnableTexOffsets(GXTexCoordID coord, GXBool line_enable, GXBool point_enable) {}
 u32 GXEndDisplayList(void) { return 0; }
 void GXFlush(void) {
+  fhGXMatrixApplyConstants();
   fhGXFrameStats();
   fhGXCaptureStats();
 }
@@ -33,7 +35,12 @@ u32 GXGetTexBufferSize(u16 width, u16 height, u32 format, GXBool mipmap, u8 max_
 GXTexFmt GXGetTexObjFmt(const GXTexObj* tex_obj) { return 0; }
 u16 GXGetTexObjHeight(const GXTexObj* tex_obj) { return 0; }
 u16 GXGetTexObjWidth(const GXTexObj* tex_obj) { return 0; }
-GXFifoObj* GXInit(void* base, u32 size) { return 0; }
+GXFifoObj* GXInit(void* base, u32 size) {
+  (void)base;
+  (void)size;
+  fhGXMatrixInit();
+  return 0;
+}
 void GXInitFifoBase(GXFifoObj* fifo, void* base, u32 size) {}
 void GXInitLightAttn(GXLightObj* lt_obj, f32 a0, f32 a1, f32 a2, f32 k0, f32 k1, f32 k2) {}
 void GXInitLightAttnA(GXLightObj* lt_obj, f32 a0, f32 a1, f32 a2) {}
@@ -52,8 +59,12 @@ void GXInitTexObjUserData(GXTexObj* obj, void* user_data) {}
 void GXInvalidateTexAll() {}
 void GXInvalidateVtxCache(void) {}
 void GXLoadLightObjImm(GXLightObj* lt_obj, GXLightID light) {}
-void GXLoadNrmMtxImm(const void* mtx, u32 id) {}
-void GXLoadPosMtxImm(const void* mtx, u32 id) {}
+void GXLoadNrmMtxImm(const void* mtx, u32 id) {
+  fhGXMatrixLoadNormal(mtx, id);
+}
+void GXLoadPosMtxImm(const void* mtx, u32 id) {
+  fhGXMatrixLoadPosition(mtx, id);
+}
 void GXLoadTexMtxImm(const void* mtx, u32 id, GXTexMtxType type) {}
 void GXLoadTexObj(GXTexObj* obj, GXTexMapID id) {}
 void GXNormal3f32(f32 x, f32 y, f32 z) {
@@ -91,7 +102,9 @@ void GXSetCPUFifo(GXFifoObj* fifo) {}
 void GXSetCullMode(GXCullMode mode) {
   fhGXApplyCull(mode);
 }
-void GXSetCurrentMtx(u32 id) {}
+void GXSetCurrentMtx(u32 id) {
+  fhGXMatrixSetCurrent(id);
+}
 void GXSetDispCopyDst(u16 wd, u16 ht) {}
 void GXSetDispCopyGamma(GXGamma gamma) {}
 void GXSetDispCopySrc(u16 left, u16 top, u16 wd, u16 ht) {}
@@ -110,7 +123,9 @@ void GXSetNumTevStages(u8 nStages) {}
 void GXSetNumTexGens(u8 nTexGens) {}
 void GXSetPixelFmt(GXPixelFmt pix_fmt, GXZFmt16 z_fmt) {}
 void GXSetPointSize(u8 pointSize, GXTexOffset texOffsets) {}
-void GXSetProjection(const void* mtx, GXProjectionType type) {}
+void GXSetProjection(const void* mtx, GXProjectionType type) {
+  fhGXMatrixSetProjection(mtx, type);
+}
 void GXSetScissor(u32 left, u32 top, u32 wd, u32 ht) {}
 void GXSetTevAlphaIn(GXTevStageID stage, GXTevAlphaArg a, GXTevAlphaArg b, GXTevAlphaArg c, GXTevAlphaArg d) {}
 void GXSetTevAlphaOp(GXTevStageID stage, GXTevOp op, GXTevBias bias, GXTevScale scale, GXBool clamp,
