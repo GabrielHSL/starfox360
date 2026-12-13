@@ -281,7 +281,7 @@ BOOL DVDFastOpen(s32 entrynum, DVDFileInfo* fileInfo) {
   }
   memset(fileInfo, 0, sizeof(*fileInfo));
   fileInfo->cb.state = DVD_STATE_END;
-  return TRUE;
+  return FALSE;
 }
 
 BOOL DVDOpen(const char* fileName, DVDFileInfo* fileInfo) {
@@ -296,9 +296,10 @@ BOOL DVDOpen(const char* fileName, DVDFileInfo* fileInfo) {
   fileInfo->startAddr = 0;
   fileInfo->cb.state = DVD_STATE_END;
   fileInfo->cb.userData = malloc(strlen(resolved) + 1);
-  if (fileInfo->cb.userData != NULL) {
-    memcpy(fileInfo->cb.userData, resolved, strlen(resolved) + 1);
+  if (fileInfo->cb.userData == NULL) {
+    return FALSE;
   }
+  memcpy(fileInfo->cb.userData, resolved, strlen(resolved) + 1);
   return TRUE;
 }
 
@@ -395,22 +396,25 @@ s32 DVDReadPrio(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset, s32 p
 }
 
 int DVDSeekAsyncPrio(DVDFileInfo* fileInfo, s32 offset, DVDCallback callback, s32 prio) {
-  (void)offset;
   (void)prio;
-  if (fileInfo == NULL) {
+  if (fileInfo == NULL || offset < 0 || (u32)offset > fileInfo->length) {
     return FALSE;
   }
   fileInfo->callback = callback;
+  fileInfo->cb.offset = (u32)offset;
   fileInfo->cb.state = DVD_STATE_END;
   fh_queue_callback(fileInfo, callback, 0);
   return TRUE;
 }
 
 s32 DVDSeekPrio(DVDFileInfo* fileInfo, s32 offset, s32 prio) {
-  (void)fileInfo;
-  (void)offset;
   (void)prio;
-  return 0;
+  if (fileInfo == NULL || offset < 0 || (u32)offset > fileInfo->length) {
+    return DVD_RESULT_FATAL_ERROR;
+  }
+  fileInfo->cb.offset = (u32)offset;
+  fileInfo->cb.state = DVD_STATE_END;
+  return DVD_RESULT_GOOD;
 }
 
 s32 DVDGetCommandBlockStatus(const DVDCommandBlock* block) {
