@@ -893,7 +893,32 @@ void init(void)
             *gAskProgressiveScanFlag = dtv;
         }
         GXFlush_(1, 0);
+#ifdef __XSDK__
+        {
+            static int fhDiagIter;
+            static int fhDiagAudio;
+            static int fhDiagFiles;
+            fhDiagIter++;
+            if ((int)(u8)audioDone != fhDiagAudio)
+            {
+                fhDiagAudio = (int)(u8)audioDone;
+                fhGameBootDiag("init-loadloop-audio");
+            }
+            if (filesDone != fhDiagFiles)
+            {
+                fhDiagFiles = filesDone;
+                fhGameBootDiag("init-loadloop-files");
+            }
+            if (fhDiagIter % 600 == 0)
+            {
+                fhGameBootDiag("init-loadloop-iter");
+            }
+        }
+#endif
     } while ((filesDone == 0 || (u8)audioDone == 0) && gameState == GAME_STATE_BOOTING);
+#ifdef __XSDK__
+    fhGameBootDiag("init-loadloop-done");
+#endif
     while (gameState != GAME_STATE_BOOTING)
     {
         mmFreeTick(0);
@@ -907,6 +932,9 @@ void init(void)
     videoBlackScreenForFrames(5);
     errDisplayInstallHandlers();
     loadTextureFiles();
+#ifdef __XSDK__
+    fhGameBootDiag("init-textures-loaded");
+#endif
     initMapBlocks();
     ObjModel_InitResourceCaches();
     Resource_ResetRefCounts();

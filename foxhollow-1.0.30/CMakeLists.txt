@@ -140,7 +140,12 @@ if (XSDK)
     target_include_directories(foxhollow PRIVATE port/include extern/aurora/include)
     target_compile_definitions(foxhollow PRIVATE FOXHOLLOW_VERSION="${PROJECT_VERSION}")
     target_link_libraries(foxhollow PRIVATE foxhollow_port game)
-    xsdk_add_xex(foxhollow)
+    set_property(TARGET foxhollow APPEND PROPERTY LINK_DEPENDS
+            "${XSDK_ROOT}/build/libxsdk.a" "${XSDK_ROOT}/src/xsdk.ld")
+    add_custom_command(TARGET foxhollow POST_BUILD
+            COMMAND sh -c "'${CMAKE_OBJDUMP}' -d '$<TARGET_FILE:foxhollow>' | python3 '${XSDK_ROOT}/tools/xenia_scan.py'"
+            COMMAND python3 "${XSDK_ROOT}/tools/elf2xex.py" --title-id 0x53464158 "$<TARGET_FILE:foxhollow>" "$<TARGET_FILE_DIR:foxhollow>/foxhollow.xex"
+            VERBATIM)
     return()
 endif ()
 

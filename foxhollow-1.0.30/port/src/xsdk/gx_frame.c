@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include <dolphin/gx.h>
@@ -58,9 +59,26 @@ void fhGXFrameClearPresent(void) {
   }
 
   pixels = xsdk_present_pixels(sFrameAddress);
-  (void)pixels;
 
   xsdk_gpu_set_target(width, height);
+  if (sFrameCount == 600 && pixels != NULL) {
+    FILE* capture = fopen("game:\\frame600.ppm", "wb");
+    if (capture != NULL) {
+      uint32_t i;
+      uint32_t total = width * height;
+      fprintf(capture, "P6\n%u %u\n255\n", (unsigned)width, (unsigned)height);
+      for (i = 0; i < total; i++) {
+        uint32_t pixel = pixels[i];
+        unsigned char rgb[3];
+        rgb[0] = (unsigned char)(pixel >> 16);
+        rgb[1] = (unsigned char)(pixel >> 8);
+        rgb[2] = (unsigned char)pixel;
+        fwrite(rgb, 1, 3, capture);
+      }
+      fclose(capture);
+      xsdk_log_write("gx: frame capture game:\\frame600.ppm");
+    }
+  }
   xsdk_present_end();
   sFrameBegun = 0;
   sFrameCount++;

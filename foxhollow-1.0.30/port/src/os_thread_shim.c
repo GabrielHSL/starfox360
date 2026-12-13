@@ -60,7 +60,7 @@ BOOL OSCreateThread(OSThread* thread, void* (*func)(void*), void* param, void* s
   slot->func = func;
   slot->param = param;
   slot->used = 1;
-  if (!NT_SUCCESS(xsdk_thread_create(&slot->handle, stackSize, fhThreadEntry, slot))) {
+  if (!NT_SUCCESS(xsdk_thread_create_on(&slot->handle, stackSize, fhThreadEntry, slot, 1))) {
     slot->used = 0;
     return 0;
   }

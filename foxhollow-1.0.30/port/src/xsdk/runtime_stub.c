@@ -28,11 +28,13 @@ enum { FH_MAX_HEAPS = 8 };
 typedef struct {
   u8* pos;
   u8* end;
+  u8* base;
   u8* lastPtr;
   u32 lastSize;
   int valid;
 } FhHeap;
-static FhHeap sHeaps[FH_MAX_HEAPS] = {{sArena, sArena + FH_ARENA_BYTES, NULL, 0, 1}};
+static FhHeap sHeaps[FH_MAX_HEAPS] = {{sArena, sArena + FH_ARENA_BYTES, sArena, NULL, 0, 1}};
+static u32 sHeapPeakBytes;
 static u32 sRetraceCount;
 static VIRetraceCallback sPreRetraceCallback;
 static VIRetraceCallback sPostRetraceCallback;
@@ -94,6 +96,7 @@ void* OSInitAlloc(void* arenaStart, void* arenaEnd, int maxHeaps) {
   memset(sHeaps, 0, sizeof(sHeaps));
   sHeaps[0].pos = (u8*)arenaStart;
   sHeaps[0].end = (u8*)arenaEnd;
+  sHeaps[0].base = (u8*)arenaStart;
   sHeaps[0].valid = 1;
   return arenaStart;
 }
@@ -105,6 +108,7 @@ OSHeapHandle OSCreateHeap(void* start, void* end) {
     if (!sHeaps[i].valid) {
       sHeaps[i].pos = (u8*)start;
       sHeaps[i].end = (u8*)end;
+      sHeaps[i].base = (u8*)start;
       sHeaps[i].lastPtr = NULL;
       sHeaps[i].lastSize = 0;
       sHeaps[i].valid = 1;
@@ -170,6 +174,9 @@ void* OSAllocFromHeap(OSHeapHandle heap, u32 size) {
   }
   result = fhHeap->pos;
   fhHeap->pos += size;
+  if (fhHeap->base != NULL && (u32)(fhHeap->pos - fhHeap->base) > sHeapPeakBytes) {
+    sHeapPeakBytes = (u32)(fhHeap->pos - fhHeap->base);
+  }
   fhHeap->lastPtr = result;
   fhHeap->lastSize = size;
   return result;
@@ -226,7 +233,8 @@ void VIWaitForRetrace(void) {
     }
   }
   if (sRetraceCount % 600 == 0) {
-    xsdk_log_write("vi: retrace %u heartbeat", (unsigned)sRetraceCount);
+    xsdk_log_write("vi: retrace %u heartbeat heap-peak=%u KiB arena-used=%u KiB", (unsigned)sRetraceCount,
+                   (unsigned)(sHeapPeakBytes / 1024u), (unsigned)((sArenaLo - sArena) / 1024u));
   }
   fhAutosaveUpdate();
 }
