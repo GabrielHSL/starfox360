@@ -66,7 +66,7 @@
 
 ## Limitações conhecidas
 
-- Marco 4 em progresso: frame/presentation, viewport/cull/z/blend, vertex capture/matrix/attributes/streams, primitive mapping, texture upload e TEV state estão implementados. Permanecem: arrays GX→vertex stream real, pixel shader synthesis para TEV completo, decodificação final de formatos tiled/comprimidos e desenho integrado aos draws do jogo.
+- Marco 4 em progresso: frame/presentation, viewport/cull/z/blend, vertex capture/matrix/attributes/streams, primitive mapping, texture upload e TEV state estão implementados. Corrigido o último console assert ao chamar `xsdk_gpu_set_target(1280,720)` antes dos draws capturados. Permanecem arrays GX completos, TEV shader synthesis e formatos tiled.
 - CARD/AI/PAD/THP continuam stubs: sem save, áudio, input ou vídeo THP.
 - `zlb` não descomprime (assets `.zlb` ainda não abrem).
 - `src/xsdk_main.c` integrado: executa probe de disco e de DVD, registra argc/argv e chama `gameMain(argc, argv)` quando a ISO está presente (ou pode ser bypassado via `game:\\foxhollow_probe.txt`).

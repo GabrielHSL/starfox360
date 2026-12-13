@@ -1,4 +1,5 @@
 #include <dolphin/gx.h>
+#include <xsdk/gpu.h>
 #include "xsdk_gx_frame.h"
 #include "xsdk_gx_capture.h"
 #include "xsdk_gx_matrix.h"
@@ -37,6 +38,7 @@ void GXFlush(void) {
   fhGXVertexStreamReset();
   {
     u32 captureCount = fhGXCaptureVertexCount();
+    xsdk_gpu_set_target(1280, 720);
     if (captureCount >= 3) {
       (void)fhGXVertexStreamUploadCapture();
       fhGXVertexStreamSet(fhGXDrawPrimitive((GXPrimitive)fhGXCapturePrimitive()), captureCount);

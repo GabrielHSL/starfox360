@@ -92,6 +92,7 @@
 - **GX vertex attributes:** criado `port/src/xsdk/gx_attributes.c` para capturar `GXSetVtxDesc`, `GXSetVtxAttrFmt` e `GXSetArray`; o bridge registra direct/indexed attributes por format e passa no build/linkcheck.
 - **GX PM4 test draw:** criado `port/src/xsdk/gx_pm4_demo.c` carregando os shaders oficiais de triângulo do SDK, layout position/color, buffer GPU e `xsdk_gpu_draw`, resolvendo o frame no back buffer. Esta é uma prova de pipeline, não o render completo GX; build/linkcheck passam.
 - **Marco 4 parcial:** vertex stream, primitive mapping, texture upload básico, CMPR/I formats and TEV state capture added; arrays-to-stream real and full TEV pixel shader synthesis remain before hardware test.
+- **Hardware crash fix v2:** the first console log reached `xsdk_gpu_draw` after `gx_frame` had resolved and left target_undone; `GXFlush` now calls `xsdk_gpu_set_target(1280,720)` before captured/array draws. Preliminary package v2 built.
 - **Preliminary hardware package:** built `foxhollow-1.0.30/Builds/test-preliminar/` from the current XEX and extracted GSAE01 files; validation passed with 3410 files and default.xex ~75.5 MB; package is not intended as a completed release.
 - **GX vertex stream:** criado `port/src/xsdk/gx_vertex_stream.c` para alocar vertex buffers no GPU, copiar dados, sincronizar caches e configurar `xsdk_gpu_set_vertices`/`xsdk_gpu_draw`; integrado ao shutdown do título.
 - **Marco 4 iniciado:** GX/PM4 real, vertex streams, draws de primitivas, TEV/textures e apresentação integrada ao jogo.
