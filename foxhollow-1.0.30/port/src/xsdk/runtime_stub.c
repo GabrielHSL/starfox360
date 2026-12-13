@@ -192,6 +192,17 @@ BOOL OSRestoreInterrupts(BOOL level) {
   return previous;
 }
 
+static void fhPollGuideExit(void) {
+  for (u32 port = 0; port < PAD_CHANMAX; port++) {
+    INPUT_STATE state;
+    if (XamInputGetState(port, 0, &state) == ERROR_SUCCESS &&
+        (state.gamepad.buttons & INPUT_GAMEPAD_GUIDE) != 0) {
+      xsdk_log_write("input: guide button on port %u, exiting title", (unsigned)port);
+      ExTerminateThread(0);
+    }
+  }
+}
+
 void VIWaitForRetrace(void) {
   XsdkPresentStats stats;
   const int64_t interval = -10000;
@@ -201,6 +212,7 @@ void VIWaitForRetrace(void) {
     if (stats.vblanks != sRetraceCount) {
       break;
     }
+    fhPollGuideExit();
     (void)KeDelayExecutionThread(0, 0, &interval);
   } while (1);
 
@@ -212,6 +224,9 @@ void VIWaitForRetrace(void) {
     if (sPostRetraceCallback) {
       sPostRetraceCallback(sRetraceCount);
     }
+  }
+  if (sRetraceCount % 600 == 0) {
+    xsdk_log_write("vi: retrace %u heartbeat", (unsigned)sRetraceCount);
   }
   fhAutosaveUpdate();
 }
