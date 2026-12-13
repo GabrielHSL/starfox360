@@ -4,6 +4,7 @@
 #include "xsdk_gx_matrix.h"
 #include "xsdk_gx_attributes.h"
 #include "xsdk_gx_pm4_demo.h"
+#include "xsdk_gx_vertex_stream.h"
 
 void GXBegin(GXPrimitive type, GXVtxFmt vtxfmt, u16 nverts) {
   fhGXCaptureBegin(type, vtxfmt, nverts);
@@ -28,6 +29,7 @@ void GXDrawTorus(f32 rc, u8 numc, u8 numt) {}
 void GXEnableTexOffsets(GXTexCoordID coord, GXBool line_enable, GXBool point_enable) {}
 u32 GXEndDisplayList(void) { return 0; }
 void GXFlush(void) {
+  fhGXVertexStreamReset();
   fhGXMatrixApplyConstants();
   fhGXFrameStats();
   fhGXCaptureStats();
