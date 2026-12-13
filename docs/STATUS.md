@@ -1,7 +1,7 @@
 # Estado Atual do Projeto (`starfox360`)
 
 - **Última atualização:** 2026-12-12
-- **Marco atual:** Marco 3 — runtime de disco e bring-up do jogo (concluído em nível técnico; validação física pendente)
+- **Marco atual:** Marco 4 — GX/PM4 real (em andamento; Marco 3 concluído em nível técnico)
 - **Ambiente:**
   - Toolchain PowerPC (`~/xsdk-gcc/bin/powerpc-xsdk-elf-gcc` v15.3.0): Validada
   - SDK (`~/tools/x360-sdk`): Compilado (`build/libxsdk.a`, ~3.0MB); headers em `include/xsdk/`
@@ -16,7 +16,9 @@
   ```
   Gera `build-xsdk/foxhollow.xex` com o código completo de `libgame.a` (~73.9 MB). O caminho de host (`NOT XSDK`) permanece inalterado.
 
-## Status do Código (Marco 3 — concluído em nível técnico)
+## Status do Código (Marco 4 — em andamento)
+
+### Marco 3 — concluído em nível técnico
 
 ### DVD/ISO (concluído)
 
