@@ -110,7 +110,8 @@ static int fh_is_dir(const char* path) {
 
 static int fh_file_size(const char* path, u32* size) {
   struct stat info;
-  if (stat(path, &info) != 0 || !S_ISREG(info.st_mode) || info.st_size < 0) {
+  if (stat(path, &info) != 0 || !S_ISREG(info.st_mode) || info.st_size < 0 ||
+      (uint64_t)info.st_size > UINT32_MAX) {
     return 0;
   }
   *size = (u32)info.st_size;
@@ -366,6 +367,10 @@ static s32 fh_read_file(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offse
     return DVD_RESULT_FATAL_ERROR;
   }
   bytes = (s32)fread(addr, 1, (size_t)length, handle);
+  if (bytes < length && ferror(handle)) {
+    fclose(handle);
+    return DVD_RESULT_FATAL_ERROR;
+  }
   fclose(handle);
   return bytes;
 }

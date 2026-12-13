@@ -122,6 +122,7 @@
 - `[ ]` Streaming/cache/alinhamento de áudio e testes de arquivos grandes no runtime final continuam pendentes.
 - `[x]` Fila de callbacks pendentes não perde mais entradas silenciosamente: ao encher (16), descarrega antes de enfileirar (fallback reentrante descarta só o mais antigo); harness host com 20 reads passou.
 - `[x]` Seek/open honestos em `dvd_fs.c`: seek valida `0 <= offset <= length`, registra `cb.offset` e retorna erro/falso em inválido/`NULL`; `DVDFastOpen` não finge sucesso (sem tabela FST neste backend, retorna `FALSE`); `DVDOpen` falha se o `malloc` do path falhar. Nenhum chamador do jogo usa `DVDFastOpen`.
+- `[x]` EOF vs erro em `dvd_fs.c`: leitura parcial no fim do arquivo retorna os bytes finais, além do EOF retorna 0 com estado `END`, e erro de I/O (`ferror`) vira `DVD_RESULT_FATAL_ERROR`; `fh_file_size` rejeita arquivos > 4 GiB em vez de truncar. Harness host temporário passou.
 - `[ ]` Confirmar callbacks assíncronos e tratamento de EOF/falha no console.
 - `[→]` O runtime final usa `files/`, não ISO montada no Xbox, conforme formato de entrega definido no Marco 3.
 
