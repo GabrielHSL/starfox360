@@ -96,10 +96,20 @@ void fhAutosaveUpdate(void) {
     return;
   }
   now = time(NULL);
+#ifdef __XSDK__
+  {
+    static u32 sUpdateCalls;
+    if (++sUpdateCalls < 1800) {
+      return;
+    }
+    sUpdateCalls = 0;
+  }
+#else
   if (now < sNextCheck) {
     return;
   }
   sNextCheck = now + FH_AUTOSAVE_INTERVAL_SECONDS;
+#endif
 
   if (gSaveGameCurrentSlot < 0 || gSaveGameCurrentSlot >= FH_AUTOSAVE_SLOT_COUNT) {
     return;

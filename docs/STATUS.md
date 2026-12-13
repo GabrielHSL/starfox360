@@ -178,7 +178,8 @@
 
 ### Pendentes ou adiadas
 - `[ ]` Testar create/write/close, reiniciar e reabrir/ler no Xbox físico.
-- `[ ]` Compatibilidade de saves existentes, autosave e configuração persistente.
+- `[~]` Autosave ligado no XSDK: `foxhollow_autosave.c` entrou no alvo, path padrão `game:\saves\autosave.bin` sem variável de ambiente, intervalo por contador de retraces (1800) em vez de `time()` e chamada a cada `VIWaitForRetrace` a partir do retorno. Compatibilidade de saves existentes: o backend CARD em arquivos não lê imagem de cartão GameCube — saves antigos FoxHollow (formato de arquivo cru) são lidos como arquivos em `game:\saves\` somente se já estiverem nesse formato.
+- `[ ]` Configuração persistente (idioma/vídeo/áudio/controllers/ISO) continua via ambiente no host e defaults no XSDK; arquivo de configuração próprio não implementado.
 - `[~]` Metadados de imagem/status são virtualizados; não é uma emulação completa de cartão GameCube.
 - `[→]` Foi escolhido armazenamento em arquivos porque o pacote final usa `saves/`; persistência ainda requer teste físico, não executável pelo filesystem XSDK no host.
 

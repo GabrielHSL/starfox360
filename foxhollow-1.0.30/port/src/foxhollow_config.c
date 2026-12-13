@@ -125,6 +125,13 @@ static void load(void) {
 
   sHasMemoryCardPath = read_path("FOXHOLLOW_MEMORY_CARD", sMemoryCardPath, sizeof(sMemoryCardPath));
   sHasAutosavePath = read_path("FOXHOLLOW_AUTOSAVE", sAutosavePath, sizeof(sAutosavePath));
+#ifdef __XSDK__
+  if (!sHasAutosavePath) {
+    const char* fallback = "game:\\saves\\autosave.bin";
+    memcpy(sAutosavePath, fallback, strlen(fallback) + 1);
+    sHasAutosavePath = 1;
+  }
+#endif
   sHasUserPath = read_path("FOXHOLLOW_USER_DIR", sUserPath, sizeof(sUserPath));
   sHasCachePath = read_path("FOXHOLLOW_CACHE_DIR", sCachePath, sizeof(sCachePath));
 

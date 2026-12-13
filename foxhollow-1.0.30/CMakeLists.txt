@@ -71,6 +71,7 @@ if (XSDK)
             port/src/aram_shim.c
             port/src/cache_shim.c
             port/src/foxhollow_config.c
+            port/src/foxhollow_autosave.c
             port/src/foxhollow_menu.c
             port/src/foxhollow_quit.c
             port/src/game_data_gen.c

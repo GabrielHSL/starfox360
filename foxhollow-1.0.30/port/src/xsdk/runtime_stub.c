@@ -13,6 +13,7 @@
 #include <dolphin/vi.h>
 #include <musyx/debugger.h>
 #include <musyx/pc.h>
+#include "foxhollow_autosave.h"
 #include <xsdk/kernel.h>
 #include <xsdk/log.h>
 #include <xsdk/present.h>
@@ -212,6 +213,7 @@ void VIWaitForRetrace(void) {
       sPostRetraceCallback(sRetraceCount);
     }
   }
+  fhAutosaveUpdate();
 }
 u32 VIGetRetraceCount(void) { return sRetraceCount; }
 
