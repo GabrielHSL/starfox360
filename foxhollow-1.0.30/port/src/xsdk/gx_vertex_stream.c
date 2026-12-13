@@ -24,6 +24,7 @@ static void fhStreamTransform(float position[4], const float posM[12], const flo
     clip[i] = projM[i * 4 + 0] * view[0] + projM[i * 4 + 1] * view[1] + projM[i * 4 + 2] * view[2] +
               projM[i * 4 + 3] * view[3];
   }
+  clip[2] = (clip[2] + clip[3]) * 0.5f;
   for (i = 0; i < 4; i++) {
     position[i] = clip[i];
   }
