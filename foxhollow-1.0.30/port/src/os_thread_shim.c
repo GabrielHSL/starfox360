@@ -86,15 +86,32 @@ void OSExitThread(void* val) {
 #endif
 
 s32 OSResumeThread(OSThread* thread) {
-  (void)thread;
-  FH_STUB_ONCE("OSResumeThread");
-  return 0;
+  s32 previous;
+  if (thread == NULL) {
+    return -1;
+  }
+  previous = thread->suspend;
+  if (thread->suspend > 0) {
+    thread->suspend--;
+  }
+  return previous;
 }
 
 s32 OSSuspendThread(OSThread* thread) {
-  (void)thread;
-  FH_STUB_ONCE("OSSuspendThread");
-  return 0;
+  s32 previous;
+  if (thread == NULL) {
+    return -1;
+  }
+  previous = thread->suspend;
+  thread->suspend++;
+#ifdef __XSDK__
+  if (thread == OSGetCurrentThread()) {
+    while (thread->suspend > 0) {
+      xsdk_thread_sleep(1);
+    }
+  }
+#endif
+  return previous;
 }
 
 void OSCancelThread(OSThread* thread) { (void)thread; }
@@ -128,6 +145,11 @@ void OSSleepThread(OSThreadQueue* queue) {
     VIWaitForRetrace();
     sPumping = 0;
   }
+#ifdef __XSDK__
+  while (thread->suspend > 0) {
+    xsdk_thread_sleep(1);
+  }
+#endif
 }
 void OSInitThreadQueue(OSThreadQueue* queue) {
   if (queue != NULL) {
