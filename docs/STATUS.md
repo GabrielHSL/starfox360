@@ -57,6 +57,7 @@
   - Cobre `libgame.a` inteira + `foxhollow_port` + `musyx` + `libxsdk.a` + libstdc++/libc/libm/libgcc.
 - **DVD/ISO:** teste de host passou em todos os 5 arquivos e no roundtrip de path; `.xex` inclui `DVDInit`/`DVDOpen`/`DVDReadPrio`, o probe e o link completo de `gameMain`.
 - **Formato final definido:** a ISO não deve ser usada no console. O build de release extrairá o FST da ISO no host e produzirá uma pasta lançável pela dashboard contendo `default.xex`, `sys/`, `files/` e `saves/`.
+- **Extração/pacote implementados:** `tools/extract_gcn_iso.py` extrai 3410 arquivos GSAE01 em uma árvore `sys/`/`files/`/`saves/`; `tools/package_xbox360.py` gera `default.xex` nessa pasta; `tools/validate_xbox360_release.py` valida os arquivos críticos.
 
 ## Limitações conhecidas
 
