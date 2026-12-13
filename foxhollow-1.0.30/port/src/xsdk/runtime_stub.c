@@ -20,6 +20,8 @@
 
 volatile OSHeapHandle __OSCurrHeap = -1;
 
+void fhGXCompleteFrame(void);
+
 #define FH_ARENA_BYTES (128u * 1024u * 1024u)
 static u8 sArena[FH_ARENA_BYTES] __attribute__((aligned(32)));
 static u8* sArenaLo = sArena;
@@ -237,10 +239,12 @@ void VIWaitForRetrace(void) {
     if (sPostRetraceCallback) {
       sPostRetraceCallback(sRetraceCount);
     }
+    fhGXCompleteFrame();
   }
   if (sRetraceCount % 600 == 0) {
-    xsdk_log_write("vi: retrace %u heartbeat heap-peak=%u KiB arena-used=%u KiB", (unsigned)sRetraceCount,
-                   (unsigned)(sHeapPeakBytes / 1024u), (unsigned)((sArenaLo - sArena) / 1024u));
+    xsdk_log_write("vi: retrace %u heartbeat heap-peak=%u KiB arena-used=%u KiB flips=%u missed=%u",
+                   (unsigned)sRetraceCount, (unsigned)(sHeapPeakBytes / 1024u),
+                   (unsigned)((sArenaLo - sArena) / 1024u), (unsigned)stats.flips, (unsigned)stats.missed);
   }
   fhAutosaveUpdate();
 }
