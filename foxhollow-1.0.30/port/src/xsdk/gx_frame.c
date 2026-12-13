@@ -58,15 +58,17 @@ void fhGXFrameClearPresent(void) {
     height = 720;
   }
 
+  (void)width;
+  (void)height;
+  xsdk_gpu_set_target(1280, 720);
+  xsdk_gpu_resolve(sFrameAddress, 1280, 720, sClearARGB != 0 ? sClearARGB : 0xFF000000u);
   pixels = xsdk_present_pixels(sFrameAddress);
-
-  xsdk_gpu_set_target(width, height);
   if (sFrameCount == 600 && pixels != NULL) {
     FILE* capture = fopen("game:\\frame600.ppm", "wb");
     if (capture != NULL) {
       uint32_t i;
-      uint32_t total = width * height;
-      fprintf(capture, "P6\n%u %u\n255\n", (unsigned)width, (unsigned)height);
+      uint32_t total = 1280u * 720u;
+      fprintf(capture, "P6\n1280 720\n255\n");
       for (i = 0; i < total; i++) {
         uint32_t pixel = pixels[i];
         unsigned char rgb[3];

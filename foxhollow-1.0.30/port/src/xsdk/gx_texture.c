@@ -189,6 +189,10 @@ void fhGXTextureCreate(GXTexObj* obj, const void* data, u16 width, u16 height,
     index = 0;
   }
 
+  if (sTextures[index].initialized) {
+    xsdk_texture_free(&sTextures[index].texture);
+    sTextures[index].initialized = 0;
+  }
   xsdkFormat = fh_format(format);
   if (!NT_SUCCESS(xsdk_texture_create(&sTextures[index].texture, xsdkFormat, width, height, 1, false))) {
     xsdk_log_write("gx_texture: texture create failed slot=%u", index);
