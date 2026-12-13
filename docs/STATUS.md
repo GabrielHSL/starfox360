@@ -2,7 +2,8 @@
 
 - **Última atualização:** 2026-12-13
 - **Roadmap original:** 12 marcos (Marcos 1–5 com código integrado em nível técnico; Marcos 6–12 no backlog).
-- **Marco atual:** Marco 9 (Save e Persistência) fechado no que é executável sem hardware — CARD validado no host (create/write/reopen/delete + save pré-existente), autosave ligado e `foxhollow.cfg` lido. Próximo: **Marco 10** (Compatibilidade e Conteúdo). Validações físicas de todos os marcos permanecem no Marco 11.
+- **Marco atual:** Marco 10 (Compatibilidade e Conteúdo) — próximo a iniciar. Marcos 6–9 implementados/validados no host (DVD robusto, ADP/THP áudio, heaps/threads reais, CARD/autosave/config); validações físicas de todos os marcos permanecem no Marco 11.
+- **Próxima ação imediata (Marco 10):** confirmar mappings de assets GSAE01 rev. 0 no runtime final (case-insensitive, offsets), isolar recursos desktop inexistentes e registrar a decisão sobre USA 1.1/Japão/Europa e DLC/mods (fora do alvo inicial, salvo decisão contrária).
 - **Ambiente:** Linux Mint; toolchain `~/xsdk-gcc`; SDK `~/tools/x360-sdk`; branch `main`.
 - **Build XSDK:**
   ```bash
