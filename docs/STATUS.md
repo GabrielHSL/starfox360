@@ -1,7 +1,7 @@
 # Estado Atual do Projeto (`starfox360`)
 
 - **Última atualização:** 2026-12-12
-- **Marco atual:** Marco 3 — runtime de disco e bring-up do jogo (em andamento; DVD/ISO concluído)
+- **Marco atual:** Marco 3 — runtime de disco e bring-up do jogo (concluído em nível técnico; validação física pendente)
 - **Ambiente:**
   - Toolchain PowerPC (`~/xsdk-gcc/bin/powerpc-xsdk-elf-gcc` v15.3.0): Validada
   - SDK (`~/tools/x360-sdk`): Compilado (`build/libxsdk.a`, ~3.0MB); headers em `include/xsdk/`
@@ -16,7 +16,7 @@
   ```
   Gera `build-xsdk/foxhollow.xex` com o código completo de `libgame.a` (~73.9 MB). O caminho de host (`NOT XSDK`) permanece inalterado.
 
-## Status do Código (Marco 3 — em andamento)
+## Status do Código (Marco 3 — concluído em nível técnico)
 
 ### DVD/ISO (concluído)
 
@@ -68,6 +68,7 @@
 - `zlb` não descomprime (assets `.zlb` ainda não abrem).
 - `src/xsdk_main.c` integrado: executa probe de disco e de DVD, registra argc/argv e chama `gameMain(argc, argv)` quando a ISO está presente (ou pode ser bypassado via `game:\\foxhollow_probe.txt`).
 - Bootstrap gráfico XSDK: `xsdk_gpu_open()` antes da apresentação e `xsdk_present_open(XSDK_DISPLAY_720P, 2, 1, ...)`; apresentação/GPU são fechadas em todos os caminhos de saída.
+- Inicialização runtime: `OSInit`, `DVDInit`, `VIInit`, `PADInit` e `mmInit` possuem marcos de log em `game:oxhollow.log`; `VIWaitForRetrace` registra retraces e `PADInit` informa que o controlador ainda não foi portado.
 - O executável completo (`build-xsdk/foxhollow.xex`, ~73.9 MB) linka `libgame.a`, `foxhollow_port`, `musyx` e `libxsdk.a` (linkcheck com 0 símbolos indefinidos).
 - O runtime XSDK final usa `dvd_fs.c`; `dvd_iso.c` permanece disponível somente como backend legado de teste/host.
 - GOD/CON/PIRS não são gerados pelo SDK atual; a entrega inicial será uma pasta com `default.xex` lançável por Aurora/FSD.

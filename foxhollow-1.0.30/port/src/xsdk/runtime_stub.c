@@ -10,6 +10,7 @@
 #include <dolphin/vi.h>
 #include <musyx/debugger.h>
 #include <xsdk/kernel.h>
+#include <xsdk/log.h>
 
 volatile OSHeapHandle __OSCurrHeap = -1;
 
@@ -69,7 +70,10 @@ BOOL OSRestoreInterrupts(BOOL level) {
   return previous;
 }
 
-void VIWaitForRetrace(void) { sRetraceCount++; }
+void VIWaitForRetrace(void) {
+  sRetraceCount++;
+  xsdk_log_write("runtime: VI retrace %u", sRetraceCount);
+}
 u32 VIGetRetraceCount(void) { return sRetraceCount; }
 
 OSTime OSGetTime(void) {
@@ -133,7 +137,9 @@ u32 OSGetProgressiveMode(void) { return 0; }
 BOOL OSGetResetButtonState(void) { return 0; }
 u32 OSGetResetCode() { return 0; }
 u32 OSGetSoundMode(void) { return 0; }
-void OSInit(void) {}
+void OSInit(void) {
+  xsdk_log_write("runtime: OSInit arena 64 MiB, heap at %p", sArenaLo);
+}
 void OSResetSystem(int reset, u32 resetCode, BOOL forceMenu) {}
 OSErrorHandler OSSetErrorHandler(OSError error, OSErrorHandler handler) { return 0; }
 void OSSetProgressiveMode(u32 on) {}
@@ -142,7 +148,10 @@ void OSSetSoundMode(u32 mode) {}
 void PADClamp(PADStatus* status) {}
 void PADControlMotor(u32 chan, u32 cmd) {}
 PADKeyButtonBinding* PADGetKeyButtonBindings(u32 port, u32* buttonCount) { return 0; }
-BOOL PADInit() { return 0; }
+BOOL PADInit() {
+  xsdk_log_write("runtime: PADInit stub (no controller yet)");
+  return FALSE;
+}
 u32 PADRead(PADStatus* status) { return 0; }
 BOOL PADRecalibrate(u32 mask) { return 0; }
 BOOL PADReset(u32 mask) { return 0; }
@@ -157,7 +166,9 @@ void VIFlush(void) {}
 u32 VIGetDTVStatus(void) { return 0; }
 u32 VIGetNextField(void) { return 0; }
 u32 VIGetTvFormat(void) { return 0; }
-void VIInit(void) {}
+void VIInit(void) {
+  xsdk_log_write("runtime: VIInit retrace stub");
+}
 void VISetBlack(BOOL black) {}
 void VISetNextFrameBuffer(void *fb) {}
 VIRetraceCallback VISetPostRetraceCallback(VIRetraceCallback cb) { return 0; }
