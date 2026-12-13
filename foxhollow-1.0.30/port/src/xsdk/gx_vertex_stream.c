@@ -14,6 +14,27 @@
 
 static volatile uint32_t* sStream;
 static u32 sStreamVertexCount;
+static u32 sStreamCapacityVertices;
+
+static int fhEnsureStream(u32 vertexCount) {
+  volatile uint32_t* replacement;
+  if (vertexCount == 0 || vertexCount > FH_GX_STREAM_MAX_VERTICES) {
+    return 0;
+  }
+  if (sStream != NULL && sStreamCapacityVertices >= vertexCount) {
+    return 1;
+  }
+  replacement = xsdk_gpu_alloc(vertexCount * FH_GX_STREAM_STRIDE);
+  if (replacement == NULL) {
+    return 0;
+  }
+  if (sStream != NULL) {
+    xsdk_gpu_free(sStream);
+  }
+  sStream = replacement;
+  sStreamCapacityVertices = vertexCount;
+  return 1;
+}
 
 void fhGXVertexStreamReset(void) {
   sStreamVertexCount = 0;
@@ -26,10 +47,7 @@ u32 fhGXVertexStreamUpload(const void* vertices, u32 vertexCount) {
   if (vertices == NULL || vertexCount == 0 || vertexCount > FH_GX_STREAM_MAX_VERTICES) {
     return 0;
   }
-  if (sStream == NULL) {
-    sStream = xsdk_gpu_alloc(vertexCount * FH_GX_STREAM_STRIDE);
-  }
-  if (sStream == NULL) {
+  if (!fhEnsureStream(vertexCount)) {
     xsdk_log_write("gx_stream: allocation failed");
     return 0;
   }
@@ -61,10 +79,7 @@ u32 fhGXVertexStreamUploadArrays(u32 vertexCount) {
   if (positionArray == NULL || positionStride == 0 || vertexCount == 0) {
     return 0;
   }
-  if (sStream == NULL) {
-    sStream = xsdk_gpu_alloc(vertexCount * FH_GX_STREAM_STRIDE);
-  }
-  if (sStream == NULL) {
+  if (!fhEnsureStream(vertexCount)) {
     return 0;
   }
 
@@ -105,10 +120,7 @@ u32 fhGXVertexStreamUploadCapture(void) {
   if (outputCount == 0) {
     return 0;
   }
-  if (sStream == NULL) {
-    sStream = xsdk_gpu_alloc(outputCount * FH_GX_STREAM_STRIDE);
-  }
-  if (sStream == NULL) {
+  if (!fhEnsureStream(outputCount)) {
     xsdk_log_write("gx_stream: capture allocation failed");
     return 0;
   }
