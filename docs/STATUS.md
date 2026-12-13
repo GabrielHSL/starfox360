@@ -2,7 +2,7 @@
 
 - **Última atualização:** 2026-12-13
 - **Marco atual:** Marco 11 (Estabilização no Console) — preparação concluída no host; execução física pendente de hardware.
-- **Próxima ação (Marco 11):** instalar `Builds/starfox360-alpha.zip` no Xbox 360 e executar o roteiro de `docs/04_MARCO11_PREP.md` (fases de boot no `game:\foxhollow.log`, partida, save/load, THP, 30 min), registrando crashes por fase.
+- **Próxima ação (Marco 11):** testar a build **alpha-04** (só trocar o `default.xex`) e coletar `game:\default.log` — comparar flushes/`flips`/heartbeat/`init-complete` com as builds 02–03; roteiro completo em `docs/04_MARCO11_PREP.md`.
 - **Ambiente:** Linux Mint; toolchain `~/xsdk-gcc`; SDK `~/tools/x360-sdk`; branch `main`.
 - **Build XSDK:** `cd foxhollow-1.0.30 && cmake -S . -B build-xsdk -DCMAKE_TOOLCHAIN_FILE=$HOME/tools/x360-sdk/cmake/xsdk.cmake && cmake --build build-xsdk`
 - **Validação:** build XSDK e linkcheck whole-archive passam; 0 símbolos indefinidos (`link ok`, ~25 MB ELF, `.xex` gerado).
@@ -64,10 +64,10 @@
 
 ## Marco 11 — Estabilização no Console `[ ]`
 - `[x]` Diagnóstico de boot por fases; `[~]` triângulo PM4 exibido no hardware.
-- `[ ]` Boot completo/`init()`/game loop, crashes por fase (DVD/MM/GPU/áudio/PAD/ZLB), teste 30 min, mapas, save/load, streams. Preparação: `docs/04_MARCO11_PREP.md` (fases de boot, inventário dos 70 GX no-op por categoria, roteiro 30 min); overflow de `textureAlloc` via `GXGetTexBufferSize`=0 já corrigido no host.
+- `[ ]` Boot completo/`init()`/game loop, crashes por fase (DVD/MM/GPU/áudio/PAD/ZLB), teste 30 min, mapas, save/load, streams. **Testes físicos (logs em `Builds/logs/alpha1`, `alpha2`, `raiz`, `alpha3`):** boot passa até `init-mmInit`; alpha-02 trava após ~4 `GXFlush` (`flips`=1, `missed`~36, heartbeats de retrace 600/1200, `init-complete` nunca emitido — espera dentro do `init()`); alpha-03 tela preta (shaders não bindados sem o demo). alpha-04 corrige bind no submit + log único. Preparação/inventário GX: `docs/04_MARCO11_PREP.md`.
 
 ## Marco 12 — Otimização e Release `[~]`
-- `[x]` Scripts de extração/empacotamento/validação; build XEX reproduzível no host. Pacote alpha de teste gerado e validado: `foxhollow-1.0.30/Builds/alpha-test/` (`default.xex` atual + `sys/`+`files/` 3410+`saves/`+`foxhollow.cfg`+`README_ALPHA.txt`) e `Builds/starfox360-alpha.zip` (525 MB, md5 `65e06baf…`); não é release final (pende Marco 11).
+- `[x]` Scripts de extração/empacotamento/validação; build XEX reproduzível no host. Builds alpha numeradas no nome do zip; atual = **alpha-04**: `Builds/alpha-test/` (`default.xex` md5 `12d59da3…` + `sys/`+`files/` 3410+`saves/`+`foxhollow.cfg`+`README_ALPHA.txt`) e `Builds/starfox360-alpha04.zip` (525 MB, md5 `65e06baf…`); histórico: 01 `c5737972…`, 02 `493126d0…`, 03 `54b73438…`. Não é release final (pende Marco 11).
 - `[ ]` Perfil/otimização no console; release final documentada.
 - `[→]` Não distribuir assets proprietários; sem GOD/CON/PIRS no SDK atual (pasta lançável por Aurora/FSD).
 
