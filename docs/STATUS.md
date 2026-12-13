@@ -2,7 +2,7 @@
 
 - **Última atualização:** 2026-12-13
 - **Roadmap original:** 12 marcos (Marcos 1–5 com código integrado em nível técnico; Marcos 6–12 no backlog).
-- **Marco atual:** Marco 6 (Disco e Assets) implementado no backend de arquivos — cancel/stream/seek/EOF/cache de handle e ZLB com assets reais validados no host. Restam streaming de áudio contínuo e validações físicas (THP/EOF/callbacks), que pertencem ao Marco 11. Marcos 3–5 tiveram entregas antecipadas (VI, áudio XAudio, PAD, CARD, THP).
+- **Marco atual:** Marco 9 (Save e Persistência) fechado no que é executável sem hardware — CARD validado no host (create/write/reopen/delete + save pré-existente), autosave ligado e `foxhollow.cfg` lido. Próximo: **Marco 10** (Compatibilidade e Conteúdo). Validações físicas de todos os marcos permanecem no Marco 11.
 - **Ambiente:** Linux Mint; toolchain `~/xsdk-gcc`; SDK `~/tools/x360-sdk`; branch `main`.
 - **Build XSDK:**
   ```bash
@@ -177,7 +177,7 @@
 - `[x]` Backend de arquivos em `game:\saves\`: mount/check, create/open/read/write/close/delete e serial estável.
 
 ### Pendentes ou adiadas
-- `[ ]` Testar create/write/close, reiniciar e reabrir/ler no Xbox físico.
+- `[x]` Lógica create/write/close/reabrir/delete validada no host extraindo a seção CARD real de `runtime_stub.c` (inclui abrir save pré-existente colocado em `saves/`, bounds, serial estável e rejeição de traversal). Resta só a confirmação no Xbox físico (criar, reiniciar, reabrir).
 - `[~]` Autosave ligado no XSDK: `foxhollow_autosave.c` entrou no alvo, path padrão `game:\saves\autosave.bin` sem variável de ambiente, intervalo por contador de retraces (1800) em vez de `time()` e chamada a cada `VIWaitForRetrace` a partir do retorno. Compatibilidade de saves existentes: o backend CARD em arquivos não lê imagem de cartão GameCube — saves antigos FoxHollow (formato de arquivo cru) são lidos como arquivos em `game:\saves\` somente se já estiverem nesse formato.
 - `[~]` Configuração persistente no XSDK: `game:\foxhollow.cfg` no formato `CHAVE=VALOR` (mesmas chaves `FOXHOLLOW_*` do host: idioma, estilo de tela, frame limit, paths etc.) é lido na primeira consulta e tem precedência sobre o ambiente; host mantém só variáveis de ambiente. Escrita do arquivo não é gerada pelo jogo — usuário edita manualmente.
 - `[~]` Metadados de imagem/status são virtualizados; não é uma emulação completa de cartão GameCube.
