@@ -39,3 +39,6 @@ foxhollow_cache/
 GEMINI.md
 .gemini/
 .opencode/memory.json
+
+# Projetos de referencia para analise (NUNCA versionar)
+/refs/
