@@ -20,7 +20,7 @@
 
 volatile OSHeapHandle __OSCurrHeap = -1;
 
-#define FH_ARENA_BYTES (64u * 1024u * 1024u)
+#define FH_ARENA_BYTES (128u * 1024u * 1024u)
 static u8 sArena[FH_ARENA_BYTES] __attribute__((aligned(32)));
 static u8* sArenaLo = sArena;
 static u8* sArenaHi = sArena + FH_ARENA_BYTES;
@@ -170,6 +170,12 @@ void* OSAllocFromHeap(OSHeapHandle heap, u32 size) {
   }
   size = (size + 31u) & ~31u;
   if (size > (u32)(fhHeap->end - fhHeap->pos)) {
+    static u32 sAllocFailures;
+    sAllocFailures++;
+    if (sAllocFailures <= 3 || (sAllocFailures % 1000u) == 0) {
+      xsdk_log_write("runtime: heap %d alloc failed size=%u remaining=%u count=%u", (int)heap, (unsigned)size,
+                     (unsigned)(fhHeap->end - fhHeap->pos), (unsigned)sAllocFailures);
+    }
     return 0;
   }
   result = fhHeap->pos;
@@ -786,7 +792,7 @@ BOOL OSGetResetButtonState(void) { return 0; }
 u32 OSGetResetCode() { return 0; }
 u32 OSGetSoundMode(void) { return 0; }
 void OSInit(void) {
-  xsdk_log_write("runtime: OSInit arena 64 MiB, heap at %p", sArenaLo);
+  xsdk_log_write("runtime: OSInit arena %u MiB, heap at %p", (unsigned)(FH_ARENA_BYTES / (1024u * 1024u)), sArenaLo);
 }
 void OSResetSystem(int reset, u32 resetCode, BOOL forceMenu) {}
 OSErrorHandler OSSetErrorHandler(OSError error, OSErrorHandler handler) { return 0; }

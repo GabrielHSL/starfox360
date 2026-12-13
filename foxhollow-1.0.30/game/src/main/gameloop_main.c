@@ -849,6 +849,19 @@ void init(void)
     delay = mmSetFreeDelay(0);
     do
     {
+#ifdef __XSDK__
+        {
+            static int fhDiagTopIter;
+            fhDiagTopIter++;
+            if (fhDiagTopIter % 60 == 0)
+            {
+                char fhDiagBuf[96];
+                snprintf(fhDiagBuf, sizeof(fhDiagBuf), "init-loadloop-top iter=%d audio=%d files=%d", fhDiagTopIter,
+                         (int)(u8)audioDone, filesDone);
+                fhGameBootDiag(fhDiagBuf);
+            }
+        }
+#endif
         mmFreeTick(0);
         padUpdate();
         checkReset();
