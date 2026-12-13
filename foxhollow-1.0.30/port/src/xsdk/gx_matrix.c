@@ -12,6 +12,11 @@ static u32 sCurrentMatrix;
 static GXProjectionType sProjectionType;
 
 static void fhGXMatrixLog(const char* phase) {
+  static u32 sLogCount;
+  sLogCount++;
+  if (sLogCount > 12 && (sLogCount % 600u) != 0) {
+    return;
+  }
   xsdk_log_write("gx_matrix: %s current=%u projection=%u", phase,
                  sCurrentMatrix, (unsigned)sProjectionType);
 }

@@ -80,6 +80,13 @@ void fhGXAttributesStats(GXVtxFmt vtxfmt) {
       indexed++;
     }
   }
+  {
+    static u32 sLogCount;
+    sLogCount++;
+    if (sLogCount > 12 && (sLogCount % 600u) != 0) {
+      return;
+    }
+  }
   xsdk_log_write("gx_attributes: fmt=%u changes=%u direct=%u indexed=%u vertices=%u",
                  (unsigned)vtxfmt, sAttributeChanges, direct, indexed,
                  fhGXCaptureVertexCount());

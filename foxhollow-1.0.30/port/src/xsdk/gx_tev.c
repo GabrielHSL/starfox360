@@ -96,6 +96,11 @@ void fhGXTevSetAlphaOp(GXTevStageID stage, GXTevOp op) {
 }
 
 void fhGXTevStats(void) {
+  static u32 sLogCount;
+  sLogCount++;
+  if (sLogCount > 12 && (sLogCount % 600u) != 0) {
+    return;
+  }
   xsdk_log_write("gx_tev: stages=%u texgens=%u chans=%u last=%u",
                  sStageCount, sTexCoordCount, sChanCount, (unsigned)sLastStage);
 }

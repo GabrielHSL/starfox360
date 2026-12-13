@@ -82,6 +82,11 @@ void fhGXCaptureEnd(void) {
 }
 
 void fhGXCaptureStats(void) {
+  static u32 sLogCount;
+  sLogCount++;
+  if (sLogCount > 12 && (sLogCount % 600u) != 0) {
+    return;
+  }
   xsdk_log_write("gx_capture: vertices=%u primitives=%u primitive=%u fmt=%u nverts=%u",
                  sVertexCount, sPrimitiveCount, (unsigned)sPrimitive,
                  (unsigned)sVtxFmt, sNVerts);

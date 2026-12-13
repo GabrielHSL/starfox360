@@ -87,6 +87,9 @@ void fhGXFrameClearPresent(void) {
 void fhGXFrameStats(void) {
   XsdkPresentStats present;
   xsdk_present_stats(&present);
+  if (sFrameCount > 12 && (sFrameCount % 600u) != 0) {
+    return;
+  }
   xsdk_log_write("gx: frame=%u present flips=%u missed=%u late=%u", sFrameCount,
                  present.flips, present.missed, present.late);
 }
