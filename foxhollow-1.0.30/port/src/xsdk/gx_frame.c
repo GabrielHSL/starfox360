@@ -63,7 +63,7 @@ void fhGXFrameClearPresent(void) {
   xsdk_gpu_set_target(1280, 720);
   xsdk_gpu_resolve(sFrameAddress, 1280, 720, sClearARGB != 0 ? sClearARGB : 0xFF000000u);
   pixels = xsdk_present_pixels(sFrameAddress);
-  if (sFrameCount == 600 && pixels != NULL) {
+  if (sFrameCount == 120 && pixels != NULL) {
     FILE* capture = fopen("game:\\frame600.ppm", "wb");
     if (capture != NULL) {
       uint32_t i;

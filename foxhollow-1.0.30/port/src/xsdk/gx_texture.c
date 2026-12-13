@@ -7,7 +7,7 @@
 #include <xsdk/gpu.h>
 #include <xsdk/log.h>
 
-#define FH_GX_TEXTURE_SLOTS 8
+#define FH_GX_TEXTURE_SLOTS 64
 
 typedef struct {
   GXTexObj* obj;
@@ -183,20 +183,28 @@ void fhGXTextureCreate(GXTexObj* obj, const void* data, u16 width, u16 height,
     return;
   }
 
-  index = 0;
-  for (; index < FH_GX_TEXTURE_SLOTS && sTextures[index].initialized; index++) {}
-  if (index >= FH_GX_TEXTURE_SLOTS) {
-    index = 0;
-  }
-
-  if (sTextures[index].initialized) {
-    xsdk_texture_free(&sTextures[index].texture);
-    sTextures[index].initialized = 0;
+  index = FH_GX_TEXTURE_SLOTS;
+  for (u32 i = 0; i < FH_GX_TEXTURE_SLOTS; i++) {
+    if (sTextures[i].initialized && sTextures[i].obj == obj) {
+      index = i;
+      break;
+    }
   }
   xsdkFormat = fh_format(format);
-  if (!NT_SUCCESS(xsdk_texture_create(&sTextures[index].texture, xsdkFormat, width, height, 1, false))) {
-    xsdk_log_write("gx_texture: texture create failed slot=%u", index);
-    return;
+  if (index >= FH_GX_TEXTURE_SLOTS) {
+    index = 0;
+    for (; index < FH_GX_TEXTURE_SLOTS && sTextures[index].initialized; index++) {}
+    if (index >= FH_GX_TEXTURE_SLOTS) {
+      index = 0;
+    }
+    if (sTextures[index].initialized) {
+      xsdk_texture_free(&sTextures[index].texture);
+      sTextures[index].initialized = 0;
+    }
+    if (!NT_SUCCESS(xsdk_texture_create(&sTextures[index].texture, xsdkFormat, width, height, 1, false))) {
+      xsdk_log_write("gx_texture: texture create failed slot=%u", index);
+      return;
+    }
   }
 
   rowBytes = width * 4;
