@@ -23,6 +23,11 @@ typedef struct {
   s32 result;
 } FhPendingCallback;
 
+typedef struct {
+  char* path;
+  FILE* handle;
+} FhOpenFile;
+
 static char sDataRoot[FH_DVD_PATH_BYTES];
 static s32 sCurrentDir;
 static DVDDiskID sDiskId;
@@ -296,11 +301,17 @@ BOOL DVDOpen(const char* fileName, DVDFileInfo* fileInfo) {
   fileInfo->length = size;
   fileInfo->startAddr = 0;
   fileInfo->cb.state = DVD_STATE_END;
-  fileInfo->cb.userData = malloc(strlen(resolved) + 1);
-  if (fileInfo->cb.userData == NULL) {
+  FhOpenFile* openFile = calloc(1, sizeof(*openFile));
+  if (openFile == NULL) {
     return FALSE;
   }
-  memcpy(fileInfo->cb.userData, resolved, strlen(resolved) + 1);
+  openFile->path = malloc(strlen(resolved) + 1);
+  if (openFile->path == NULL) {
+    free(openFile);
+    return FALSE;
+  }
+  memcpy(openFile->path, resolved, strlen(resolved) + 1);
+  fileInfo->cb.userData = openFile;
   return TRUE;
 }
 
@@ -309,7 +320,12 @@ BOOL DVDClose(DVDFileInfo* fileInfo) {
     return FALSE;
   }
   if (fileInfo->cb.userData != NULL) {
-    free(fileInfo->cb.userData);
+    FhOpenFile* openFile = (FhOpenFile*)fileInfo->cb.userData;
+    if (openFile->handle != NULL) {
+      fclose(openFile->handle);
+    }
+    free(openFile->path);
+    free(openFile);
   }
   fileInfo->cb.userData = NULL;
   fileInfo->callback = NULL;
@@ -353,25 +369,25 @@ static void fh_flush_callbacks(void) {
 static s32 fh_read_file(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset) {
   FILE* handle;
   s32 bytes;
-  const char* path;
   if (fileInfo == NULL || addr == NULL || length < 0 || offset < 0 || fileInfo->cb.userData == NULL) {
     return DVD_RESULT_FATAL_ERROR;
   }
-  path = (const char*)fileInfo->cb.userData;
-  handle = fopen(path, "rb");
+  FhOpenFile* openFile = (FhOpenFile*)fileInfo->cb.userData;
+  handle = openFile->handle;
   if (handle == NULL) {
-    return DVD_RESULT_FATAL_ERROR;
+    handle = fopen(openFile->path, "rb");
+    if (handle == NULL) {
+      return DVD_RESULT_FATAL_ERROR;
+    }
+    openFile->handle = handle;
   }
   if (fseek(handle, (long)offset, SEEK_SET) != 0) {
-    fclose(handle);
     return DVD_RESULT_FATAL_ERROR;
   }
   bytes = (s32)fread(addr, 1, (size_t)length, handle);
   if (bytes < length && ferror(handle)) {
-    fclose(handle);
     return DVD_RESULT_FATAL_ERROR;
   }
-  fclose(handle);
   return bytes;
 }
 

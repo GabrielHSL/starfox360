@@ -2,7 +2,7 @@
 
 - **Última atualização:** 2026-12-13
 - **Roadmap original:** 12 marcos (Marcos 1–5 com código integrado em nível técnico; Marcos 6–12 no backlog).
-- **Marco atual:** Gate de transição para o Marco 6 (Disco e Assets / runtime completo). Os marcos 3, 4 e 5 tiveram entregas funcionais antecipadas (VI, áudio XAudio, PAD, CARD em arquivos, ZLB decoder e THP integrados), mas a validação física no hardware permanece como requisito de estabilização (Marco 11).
+- **Marco atual:** Marco 6 (Disco e Assets) implementado no backend de arquivos — cancel/stream/seek/EOF/cache de handle e ZLB com assets reais validados no host. Restam streaming de áudio contínuo e validações físicas (THP/EOF/callbacks), que pertencem ao Marco 11. Marcos 3–5 tiveram entregas antecipadas (VI, áudio XAudio, PAD, CARD, THP).
 - **Ambiente:** Linux Mint; toolchain `~/xsdk-gcc`; SDK `~/tools/x360-sdk`; branch `main`.
 - **Build XSDK:**
   ```bash
@@ -115,11 +115,12 @@
 - `[x]` **Adicionado após o backlog original:** decoders THP Aurora de áudio/vídeo integrados ao alvo XSDK.
 
 ### Pendentes ou adiadas
-- `[ ]` Validar assets `.zlb` reais no jogo/Xbox; o harness host é temporário e não está no repositório.
-- `[ ]` Validar THP com frames reais, buffers e sincronização áudio/vídeo em cutscenes/atração (trabalho adicionado após o backlog original).
+- `[x]` Assets `.zlb` reais validados no host contra o decoder do repo: `linke.romlist.zlb` (6072 B), `mod57.zlb.bin` (5664 B) e `arwing/mod3.zlb.bin` (448 B) descompressaram com tamanho/Adler conferidos. Falta validar no jogo/Xbox (Marco 11).
+- `[ ]` Validar THP com frames reais, buffers e sincronização áudio/vídeo em cutscenes/atração (trabalho adicionado após o backlog original); requer execução no Xbox.
 - `[x]` Cancelamento de reads em `dvd_fs.c`: `DVDCancel`/`DVDCancelAsync`/`DVDCancelAll{,Async}` removem callbacks pendentes do bloco, marcam `DVD_STATE_CANCELED` e disparam o callback de cancelamento (semântica Aurora); harness temporário host passou.
 - `[x]` Streams em `dvd_fs.c`: `DVDCancelStream{,Async}` (estado/`DVD_RESULT_CANCELED`/drop de pendente), `DVDStopStreamAtEnd{,Async}` (estado `DVD_STATE_END`) e `DVDPrepareStreamAsync` com validação de limites; harness temporário host passou. `DVDGetStreamPlayAddrAsync` só ganhou guarda de bloco nulo (resultado ainda é 0, não o estado AI real).
-- `[ ]` Streaming/cache/alinhamento de áudio e testes de arquivos grandes no runtime final continuam pendentes.
+- `[x]` Cache de handle por arquivo aberto em `dvd_fs.c` (`FhOpenFile{path,handle}`): leituras reutilizam o `FILE*` com `fseek` por leitura, sem `fopen`/`fclose` por operação; fechamento no `DVDClose`. Leituras não-alinhadas (offset/endereço/tamanho) e arquivo esparso de 200 MiB validados em harness host; harnesses anteriores sem regressão.
+- `[ ]` Streaming de áudio contínuo e confirmação de desempenho/alinhamento no runtime final/Xbox continuam pendentes (sem ganho funcional pendente no backend de arquivos).
 - `[x]` Fila de callbacks pendentes não perde mais entradas silenciosamente: ao encher (16), descarrega antes de enfileirar (fallback reentrante descarta só o mais antigo); harness host com 20 reads passou.
 - `[x]` Seek/open honestos em `dvd_fs.c`: seek valida `0 <= offset <= length`, registra `cb.offset` e retorna erro/falso em inválido/`NULL`; `DVDFastOpen` não finge sucesso (sem tabela FST neste backend, retorna `FALSE`); `DVDOpen` falha se o `malloc` do path falhar. Nenhum chamador do jogo usa `DVDFastOpen`.
 - `[x]` EOF vs erro em `dvd_fs.c`: leitura parcial no fim do arquivo retorna os bytes finais, além do EOF retorna 0 com estado `END`, e erro de I/O (`ferror`) vira `DVD_RESULT_FATAL_ERROR`; `fh_file_size` rejeita arquivos > 4 GiB em vez de truncar. Harness host temporário passou.
