@@ -147,15 +147,43 @@ OSTick OSGetTick(void) {
   return (OSTick)now;
 }
 
-void AIInit(u8* stack) {}
-void AIInitDMA(uintptr_t start_addr, u32 length) {}
-AIDCallback AIRegisterDMACallback(AIDCallback callback) { return 0; }
-void AIReset(void) {}
-void AISetDSPSampleRate(u32 rate) {}
-void AISetStreamPlayState(u32 state) {}
-void AISetStreamVolLeft(u8 vol) {}
-void AISetStreamVolRight(u8 vol) {}
-void AIStartDMA(void) {}
+static uintptr_t sAIDmaStartAddr;
+static u32 sAIDmaLength;
+static int sAIDmaEnabled;
+static AIDCallback sAIDmaCallback;
+static u32 sAIStreamPlayState;
+static u8 sAIStreamVolLeft;
+static u8 sAIStreamVolRight;
+static u32 sAIDspSampleRate;
+
+void AIInit(u8* stack) { (void)stack; }
+void AIInitDMA(uintptr_t start_addr, u32 length) {
+  sAIDmaStartAddr = start_addr;
+  sAIDmaLength = length;
+}
+AIDCallback AIRegisterDMACallback(AIDCallback callback) {
+  AIDCallback previous = sAIDmaCallback;
+  sAIDmaCallback = callback;
+  return previous;
+}
+void AIReset(void) {
+  sAIDmaEnabled = 0;
+  sAIStreamPlayState = AI_STREAM_STOP;
+}
+void AISetDSPSampleRate(u32 rate) { sAIDspSampleRate = rate; }
+u32 AIGetDSPSampleRate(void) { return sAIDspSampleRate; }
+void AISetStreamPlayState(u32 state) { sAIStreamPlayState = state; }
+u32 AIGetStreamPlayState(void) { return sAIStreamPlayState; }
+void AISetStreamVolLeft(u8 vol) { sAIStreamVolLeft = vol; }
+u8 AIGetStreamVolLeft(void) { return sAIStreamVolLeft; }
+void AISetStreamVolRight(u8 vol) { sAIStreamVolRight = vol; }
+u8 AIGetStreamVolRight(void) { return sAIStreamVolRight; }
+void AIStartDMA(void) { sAIDmaEnabled = 1; }
+void AIStopDMA(void) { sAIDmaEnabled = 0; }
+BOOL AIGetDMAEnableFlag(void) { return sAIDmaEnabled ? TRUE : FALSE; }
+u32 AIGetDMAStartAddr(void) { return (u32)sAIDmaStartAddr; }
+u32 AIGetDMALength(void) { return sAIDmaLength; }
+u32 AIGetDMABytesLeft(void) { return sAIDmaEnabled ? sAIDmaLength : 0; }
 u32 ARInit(u32* stack_index_addr, u32 num_entries) { return 0; }
 void ARQInit(void) {}
 void ARQPostRequest(ARQRequest* task, u32 owner, u32 type, u32 priority, uintptr_t source, uintptr_t dest, u32 length,
@@ -402,8 +430,15 @@ s32 CARDWrite(const CARDFileInfo* fileInfo, const void* addr, s32 length, s32 of
   }
   return CARD_RESULT_READY;
 }
-uintptr_t fhAIGetDMAStartAddr(void) { return 0; }
-int fhAIPrepareStream(void* fileInfo) { return 0; }
+uintptr_t fhAIGetDMAStartAddr(void) { return sAIDmaStartAddr; }
+int fhAIPrepareStream(void* fileInfoPtr) {
+  DVDFileInfo* fileInfo = (DVDFileInfo*)fileInfoPtr;
+  if (fileInfo == NULL || fileInfo->length == 0 || (fileInfo->length & 31u) != 0) {
+    return 0;
+  }
+  xsdk_log_write("audio: ADP stream prepared len=%u (decode pending Marco 7)", (unsigned)fileInfo->length);
+  return 1;
+}
 void fhControlsInit(void) {}
 void fhControlsUpdate(void) {}
 void fhMusyxConfigure(void) {
