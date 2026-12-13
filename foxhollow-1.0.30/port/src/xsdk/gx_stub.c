@@ -62,10 +62,89 @@ void GXFlush(void) {
 void GXGetFifoPtrs(GXFifoObj* fifo, void** readPtr, void** writePtr) {}
 void GXGetGPStatus(GXBool* overhi, GXBool* underlow, GXBool* readIdle, GXBool* cmdIdle, GXBool* brkpt) {}
 void GXGetScissor(u32* left, u32* top, u32* wd, u32* ht) {}
-u32 GXGetTexBufferSize(u16 width, u16 height, u32 format, GXBool mipmap, u8 max_lod) { return 0; }
-GXTexFmt GXGetTexObjFmt(const GXTexObj* tex_obj) { return 0; }
-u16 GXGetTexObjHeight(const GXTexObj* tex_obj) { return 0; }
-u16 GXGetTexObjWidth(const GXTexObj* tex_obj) { return 0; }
+u32 GXGetTexBufferSize(u16 width, u16 height, u32 format, GXBool mipmap, u8 max_lod) {
+  s32 shiftX = 0;
+  s32 shiftY = 0;
+  u32 bitSize;
+  u32 bufLen = 0;
+  switch (format) {
+  case GX_TF_I4:
+  case GX_TF_C4:
+  case GX_TF_CMPR:
+  case GX_CTF_R4:
+  case GX_CTF_Z4:
+    shiftX = 3;
+    shiftY = 3;
+    break;
+  case GX_TF_I8:
+  case GX_TF_IA4:
+  case GX_TF_C8:
+  case GX_TF_Z8:
+  case GX_CTF_RA4:
+  case GX_CTF_A8:
+  case GX_CTF_R8:
+  case GX_CTF_G8:
+  case GX_CTF_B8:
+  case GX_CTF_Z8M:
+  case GX_CTF_Z8L:
+    shiftX = 3;
+    shiftY = 2;
+    break;
+  case GX_TF_IA8:
+  case GX_TF_RGB565:
+  case GX_TF_RGB5A3:
+  case GX_TF_RGBA8:
+  case GX_TF_C14X2:
+  case GX_TF_Z16:
+  case GX_TF_Z24X8:
+  case GX_CTF_RA8:
+  case GX_CTF_RG8:
+  case GX_CTF_GB8:
+  case GX_CTF_Z16L:
+    shiftX = 2;
+    shiftY = 2;
+    break;
+  default:
+    break;
+  }
+  bitSize = format == GX_TF_RGBA8 || format == GX_TF_Z24X8 ? 64 : 32;
+  if (mipmap) {
+    while (max_lod != 0) {
+      u32 tileX = ((width + (1 << shiftX) - 1) >> shiftX);
+      u32 tileY = ((height + (1 << shiftY) - 1) >> shiftY);
+      bufLen += bitSize * tileX * tileY;
+      if (width == 1 && height == 1) {
+        return bufLen;
+      }
+      width = (width < 2) ? 1 : width / 2;
+      height = (height < 2) ? 1 : height / 2;
+      --max_lod;
+    }
+  } else {
+    u32 tileX = ((width + (1 << shiftX) - 1) >> shiftX);
+    u32 tileY = ((height + (1 << shiftY) - 1) >> shiftY);
+    bufLen = bitSize * tileX * tileY;
+  }
+  return bufLen;
+}
+GXTexFmt GXGetTexObjFmt(const GXTexObj* tex_obj) {
+  if (tex_obj == NULL) {
+    return GX_TF_I4;
+  }
+  return (GXTexFmt)tex_obj->dummy[1];
+}
+u16 GXGetTexObjHeight(const GXTexObj* tex_obj) {
+  if (tex_obj == NULL) {
+    return 0;
+  }
+  return (u16)(tex_obj->dummy[2] >> 16);
+}
+u16 GXGetTexObjWidth(const GXTexObj* tex_obj) {
+  if (tex_obj == NULL) {
+    return 0;
+  }
+  return (u16)(tex_obj->dummy[2] & 0xffff);
+}
 GXFifoObj* GXInit(void* base, u32 size) {
   (void)base;
   (void)size;

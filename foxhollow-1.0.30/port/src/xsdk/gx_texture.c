@@ -175,6 +175,10 @@ void fhGXTextureCreate(GXTexObj* obj, const void* data, u16 width, u16 height,
   u32 xsdkFormat;
   u32 rowBytes;
 
+  if (obj != NULL) {
+    obj->dummy[1] = (uint32_t)format;
+    obj->dummy[2] = (uint32_t)width | ((uint32_t)height << 16);
+  }
   if (obj == NULL || data == NULL || width == 0 || height == 0) {
     return;
   }
