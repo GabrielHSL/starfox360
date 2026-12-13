@@ -61,7 +61,6 @@ void fhGXFrameClearPresent(void) {
   (void)pixels;
 
   xsdk_gpu_set_target(width, height);
-  fhGXPM4DemoDraw(sFrameAddress);
   xsdk_present_end();
   sFrameBegun = 0;
   sFrameCount++;
