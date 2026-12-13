@@ -17,7 +17,7 @@ BOOL OSSendMessage(OSMessageQueue* mq, OSMessage msg, s32 flags) {
     if (mq->usedCount >= mq->msgCount) {
 #ifdef __XSDK__
         if (flags & OS_MESSAGE_BLOCK) {
-            while (mq->usedCount >= mq->msgCount) {
+            while (mq->usedCount >= mq->msgCount || OSGetCurrentThread()->suspend > 0) {
                 xsdk_thread_sleep(1);
             }
         } else
@@ -36,7 +36,7 @@ BOOL OSReceiveMessage(OSMessageQueue* mq, OSMessage* msg, s32 flags) {
     if (mq->usedCount == 0) {
 #ifdef __XSDK__
         if (flags & OS_MESSAGE_BLOCK) {
-            while (mq->usedCount == 0) {
+            while (mq->usedCount == 0 || OSGetCurrentThread()->suspend > 0) {
                 xsdk_thread_sleep(1);
             }
         } else
