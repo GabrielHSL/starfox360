@@ -32,3 +32,16 @@ Consulte os guias em `docs/` antes de alterar cada subsistema:
 - Use o MCP `memory` para registrar fatos estaveis e decisoes ja fechadas (ex.: caminhos do `~/xsdk-gcc` e `~/tools/x360-sdk`, stubs criados, regras de endianness) em vez de reler os mesmos arquivos inteiros repetidamente.
 - Evite abrir arquivos grandes completos quando uma busca direcionada ou leitura de trecho resolver.
 - Para saidas longas de compilacao/linkagem, salve em `/tmp/starfox360_build.log` e use `./scripts/build_errors.sh` para inspecionar apenas os erros relevantes.
+
+## Regras Estritas de Economia de Tokens
+- **PROIBIDO** listar recursivamente a árvore completa do código (`find`, `tree`, `ls -R`) ou ler arquivos `.c`/`.h` inteiros com mais de 200 linhas.
+- Use **sempre** busca por padrão (`grep` / `ripgrep`) com limite de resultados (`head -n 30`) e leia apenas intervalos específicos de linhas (ex.: linhas 1 a 80).
+- **PROIBIDO** ler múltiplos headers do `x360-sdk` de uma vez; consulte apenas o header exato citado em um erro de compilação.
+- Mantenha `docs/STATUS.md` abaixo de 80 linhas (sobrescreva seções antigas; histórico vai para `docs/DEVLOG.md`).
+- Trabalhe em **micro-tarefas de 1 arquivo ou 1 erro por turno**.
+
+## Regras Estritas de Limite de Contexto (Obrigatório)
+1. Nunca execute `find`, `tree` ou `ls -R` na pasta do código-fonte do jogo.
+2. Nunca leia arquivos `.c`/`.h` inteiros acima de 200 linhas — use `grep -rn` e leia apenas fatias pontuais de linhas.
+3. Corrija no máximo 1 subsistema ou 1 lote pequeno de erros por turno e atualize `docs/STATUS.md` (máx. 80 linhas).
+4. Se o contexto passar de 80k tokens, pare, salve o estado em `docs/STATUS.md` e peça ao usuário para abrir nova sessão (`/clear` ou `/new`).
