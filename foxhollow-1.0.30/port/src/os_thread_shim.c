@@ -107,6 +107,9 @@ s32 OSSuspendThread(OSThread* thread) {
 #ifdef __XSDK__
   if (thread == OSGetCurrentThread()) {
     while (thread->suspend > 0) {
+      if (thread->state == OS_THREAD_STATE_MORIBUND) {
+        ExTerminateThread(0);
+      }
       xsdk_thread_sleep(1);
     }
   }
@@ -114,7 +117,46 @@ s32 OSSuspendThread(OSThread* thread) {
   return previous;
 }
 
-void OSCancelThread(OSThread* thread) { (void)thread; }
+void OSCancelThread(OSThread* thread) {
+  OSThreadQueue* queue;
+  if (thread == NULL) {
+    return;
+  }
+  thread->state = OS_THREAD_STATE_MORIBUND;
+  queue = thread->queue;
+  if (queue != NULL) {
+    if (thread->link.prev != NULL) {
+      thread->link.prev->link.next = thread->link.next;
+    } else {
+      queue->head = thread->link.next;
+    }
+    if (thread->link.next != NULL) {
+      thread->link.next->link.prev = thread->link.prev;
+    } else {
+      queue->tail = thread->link.prev;
+    }
+    thread->link.next = NULL;
+    thread->link.prev = NULL;
+    thread->queue = NULL;
+  }
+#ifdef __XSDK__
+  if (thread == OSGetCurrentThread()) {
+    ExTerminateThread(0);
+  }
+#endif
+}
+
+void OSYieldThread(void) {
+#ifdef __XSDK__
+  (void)NtYieldExecution();
+#else
+  if (!sPumping) {
+    sPumping = 1;
+    VIWaitForRetrace();
+    sPumping = 0;
+  }
+#endif
+}
 void OSSleepThread(OSThreadQueue* queue) {
   OSThread* thread;
   if (sPumping) {
@@ -144,6 +186,11 @@ void OSSleepThread(OSThreadQueue* queue) {
     sPumping = 1;
     VIWaitForRetrace();
     sPumping = 0;
+#ifdef __XSDK__
+    if (thread->state == OS_THREAD_STATE_MORIBUND) {
+      ExTerminateThread(0);
+    }
+#endif
   }
 #ifdef __XSDK__
   while (thread->suspend > 0) {
