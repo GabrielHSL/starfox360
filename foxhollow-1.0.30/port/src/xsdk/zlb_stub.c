@@ -15,6 +15,7 @@ typedef struct {
   const uint8_t* data;
   size_t size;
   size_t bit;
+  int saturated;
 } ZlbBits;
 
 typedef struct {
@@ -162,7 +163,10 @@ static int zlbInflateBlock(ZlbBits* bits, const ZlbHuffman* literal, const ZlbHu
     uint32_t symbol;
     if (!zlbDecodeSymbol(bits, literal, &symbol)) return 0;
     if (symbol < 256) {
-      if (*outputSize >= capacity) return 0;
+      if (*outputSize >= capacity) {
+        bits->saturated = 1;
+        return 1;
+      }
       output[(*outputSize)++] = (uint8_t)symbol;
       continue;
     }
@@ -177,10 +181,18 @@ static int zlbInflateBlock(ZlbBits* bits, const ZlbHuffman* literal, const ZlbHu
     size_t back = sDistanceBase[symbol];
     if (!zlbReadBits(bits, sDistanceExtra[symbol], &extra)) return 0;
     back += extra;
-    if (!back || back > *outputSize || length > capacity - *outputSize) return 0;
-    for (size_t i = 0; i < length; i++) {
-      output[*outputSize] = output[*outputSize - back];
-      (*outputSize)++;
+    if (!back || back > *outputSize) return 0;
+    {
+      const size_t room = capacity - *outputSize;
+      const size_t copy = length < room ? length : room;
+      for (size_t i = 0; i < copy; i++) {
+        output[*outputSize] = output[*outputSize - back];
+        (*outputSize)++;
+      }
+      if (copy < length) {
+        bits->saturated = 1;
+        return 1;
+      }
     }
   }
 }
@@ -207,6 +219,7 @@ static int zlbInflate(ZlbBits* bits, uint8_t* output, size_t capacity, size_t* o
       ZlbHuffman distance;
       const int valid = type == 1 ? zlbBuildFixed(&literal, &distance) : zlbBuildDynamic(bits, &literal, &distance);
       if (!valid || !zlbInflateBlock(bits, &literal, &distance, output, capacity, outputSize)) return 0;
+      if (bits->saturated) return 1;
     } else {
       return 0;
     }
@@ -243,17 +256,26 @@ int zlbDecompress(unsigned char* compressedData, int compressedSize, unsigned ch
   bits.data = compressedData + 2;
   bits.size = (size_t)compressedSize - 6;
   bits.bit = 0;
-  if (!zlbInflate(&bits, destination, capacity, &outputSize) || (bits.bit + 7) / 8 != bits.size) goto fail;
-  expectedAdler = ((uint32_t)compressedData[compressedSize - 4] << 24) |
-                  ((uint32_t)compressedData[compressedSize - 3] << 16) |
-                  ((uint32_t)compressedData[compressedSize - 2] << 8) |
-                  (uint32_t)compressedData[compressedSize - 1];
-  if (zlbAdler32(destination, outputSize) != expectedAdler || outputSize > INT32_MAX) goto fail;
+  bits.saturated = 0;
+  if (!zlbInflate(&bits, destination, capacity, &outputSize)) goto fail;
+  if (!bits.saturated) {
+    const size_t adlerOffset = 2 + (bits.bit + 7) / 8;
+    if (adlerOffset + 4 > (size_t)compressedSize) goto fail;
+    expectedAdler = ((uint32_t)compressedData[adlerOffset] << 24) |
+                    ((uint32_t)compressedData[adlerOffset + 1] << 16) |
+                    ((uint32_t)compressedData[adlerOffset + 2] << 8) |
+                    (uint32_t)compressedData[adlerOffset + 3];
+    if (zlbAdler32(destination, outputSize) != expectedAdler || outputSize > INT32_MAX) goto fail;
+  }
   capacity = (uint32_t)outputSize;
   memcpy(decompressedSize, &capacity, sizeof(capacity));
   return (int)outputSize;
 
 fail:
-  xsdk_log_write("zlb: invalid or oversized zlib stream");
+  xsdk_log_write("zlb: invalid or oversized zlib stream (compressed=%d capacity=%u head=%02X%02X%02X%02X)",
+                 compressedSize, (unsigned)capacity, compressedData ? compressedData[0] : 0,
+                 compressedData && compressedSize > 1 ? compressedData[1] : 0,
+                 compressedData && compressedSize > 2 ? compressedData[2] : 0,
+                 compressedData && compressedSize > 3 ? compressedData[3] : 0);
   return 0;
 }

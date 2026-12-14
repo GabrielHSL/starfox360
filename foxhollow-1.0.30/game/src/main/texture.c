@@ -695,6 +695,11 @@ void* textureLoad(int texId, u8 flagIn)
     loadTextureBank(1, MLDF_FILEID_TEX1_TAB_A);
     bankWord = gRcpTexBankTable[bank][id16];
     mips = (bankWord >> TEX_TAB_MIP_COUNT_SHIFT) & TEX_TAB_MIP_COUNT_MASK;
+#ifdef __XSDK__
+    if (origTexId == 0) {
+        fhGameBootDiag("texload0-bankword");
+    }
+#endif
     bankWordSaved = bankWord;
     if (mips == 1)
     {
@@ -818,6 +823,15 @@ void* textureLoad(int texId, u8 flagIn)
             u32 payloadSize;
             src = loadAndDecompressDataFile(file, 0, dataByteOffset + gRcpTexHeaderBuffer[mipLevel], frameSize,
                                             0, id16, 0);
+            if (src == NULL) {
+                gRcpTexAllocFailed = 1;
+                return gLoadedTextures[0].texture;
+            }
+#ifdef __XSDK__
+            if (origTexId == 0) {
+                fhGameBootDiag("texload0-decompressed");
+            }
+#endif
             textureUnpackGCHeader(&header, src);
             payloadSize = frameSize - GC_TEXTURE_HEADER_SIZE;
             mmSetTextureAllocationState(1);
@@ -877,6 +891,9 @@ void* textureLoad(int texId, u8 flagIn)
             buf->animationFrameCount = 1;
         }
     }
+    if (firstTex == NULL) {
+        return gLoadedTextures[0].texture;
+    }
     walk = firstTex;
     firstTex->loadedSize = size;
     slot = 0;
@@ -912,6 +929,11 @@ void* textureLoad(int texId, u8 flagIn)
         }
         return gLoadedTextures[0].texture;
     }
+#ifdef __XSDK__
+    if (origTexId == 0) {
+        fhGameBootDiag("texload0-initgx");
+    }
+#endif
     while (walk != NULL)
     {
         textureInitGXTexObj(walk);
@@ -987,6 +1009,9 @@ void loadTextureFiles(void)
     gLoadedTextureCount = 0;
     loadTextureBank(0, MLDF_FILEID_TEX0_TAB_A);
     loadTextureBank(1, MLDF_FILEID_TEX1_TAB_A);
+#ifdef __XSDK__
+    fhGameBootDiag("texfiles-banks");
+#endif
     count = 0;
     bankEntry = getCurrentDataFile(MLDF_FILEID_TEXPRE_TAB);
     gRcpTexBankTable[2] = bankEntry;
@@ -1014,6 +1039,9 @@ void loadTextureFiles(void)
         bankCount++;
     }
     gRcpTexHeaderBuffer = mmAlloc(0x120, 6, 0);
+#ifdef __XSDK__
+    fhGameBootDiag("texfiles-remap");
+#endif
     textureLoad(0, 0);
 }
 

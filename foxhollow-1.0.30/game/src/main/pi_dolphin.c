@@ -1,4 +1,8 @@
 #include "foxhollow_crash.h"
+#ifdef __XSDK__
+#include <stdio.h>
+void fhGameBootDiag(const char* phase);
+#endif
 #include "dolphin/PPCArch.h"
 #include "dolphin/gx/GXStruct.h"
 #include "main/dll/dll_80136a40.h"
@@ -4273,6 +4277,19 @@ void videoBreakPointCallback(void) {
     }
     gDepthReadResultCount = gDepthReadPendingCount;
     gDepthReadPendingCount = 0;
+#ifdef __XSDK__
+    {
+        static u32 sBpLog;
+        sBpLog++;
+        if (sBpLog <= 12 || (sBpLog % 120) == 0) {
+            char buf[160];
+            snprintf(buf, sizeof(buf), "breakpt n=%u flipq=%d peekTok=%p peekFb=%p disp=%p sync=%d last=%d",
+                     (unsigned)sBpLog, (int)Queue_GetCount(&gVideoFlipQueue), peek[0], peek[2], displayFrameBuffer,
+                     (int)GXReadDrawSync(), (int)gLastDrawSyncToken);
+            fhGameBootDiag(buf);
+        }
+    }
+#endif
     if (peek[2] == displayFrameBuffer) {
         gFlipTokenHeldForDisplayedFb = 1;
         gFrameBufferFlipped = 0;

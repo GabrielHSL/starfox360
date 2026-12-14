@@ -158,6 +158,7 @@ int main(int argc, char** argv) {
   config.logLevel = LOG_DEBUG;
   config.pipelineJobs = 1;
   setenv("AURORA_TEX_PRECONVERT", "0", 1);
+  setenv("AURORA_CMPR_BC1", "0", 1);
   xsdk_log_write("bringup: calling aurora_initialize");
   AuroraInfo auroraInfo = aurora_initialize(argc, argv, &config);
   gpuStatus = (NTSTATUS)0;

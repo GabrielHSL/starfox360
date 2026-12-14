@@ -23,6 +23,9 @@ volatile OSHeapHandle __OSCurrHeap = -1;
 void fhGXCompleteFrame(void);
 #ifdef FOXHOLLOW_AURORA_GX
 void aurora_capture_frame(const char* path);
+int aurora_begin_frame(void);
+void aurora_end_frame(void);
+static int sAuroraFrameOpen;
 #endif
 
 #define FH_ARENA_BYTES (128u * 1024u * 1024u)
@@ -60,6 +63,13 @@ static float *sMusyxFrame;
 static void fhAIStreamMix(float* frame);
 static void fhAIDmaMix(float* frame);
 static void fhMusyxDmaCallback(void);
+static int sAIDmaEnabled;
+static uintptr_t sAIDmaStartAddr;
+static u32 sAIStreamPlayState;
+static u32 sAudioCallbacks;
+static u32 sAudioWindowCallbacks;
+static u32 sAudioPeak;
+static int64_t sAudioSum;
 
 static void fhMusyxEnter(void) { RtlEnterCriticalSection(&sMusyxLock); }
 static void fhMusyxLeave(void) { RtlLeaveCriticalSection(&sMusyxLock); }
@@ -84,6 +94,18 @@ static void fhMusyxRenderFrame(const uint32_t *context) {
   fhAIStreamMix(sMusyxFrame);
   fhAIDmaMix(sMusyxFrame);
   (void)XAudioSubmitRenderDriverFrame(driver, sMusyxFrame);
+  {
+    u32 peak = 0;
+    for (uint32_t i = 0; i < FH_XAUDIO_FRAME_SAMPLES; i++) {
+      const float value = sMusyxFrame[i];
+      const u32 magnitude = (u32)(value < 0.0f ? -value * 32768.0f : value * 32768.0f);
+      if (magnitude > peak) peak = magnitude;
+      sAudioSum += (int64_t)(value * 32768.0f);
+    }
+    if (peak > sAudioPeak) sAudioPeak = peak;
+    sAudioCallbacks++;
+    sAudioWindowCallbacks++;
+  }
 }
 
 void* OSGetArenaLo(void) { return sArenaLo; }
@@ -224,6 +246,12 @@ static void fhPollGuideExit(void) {
 void VIWaitForRetrace(void) {
   XsdkPresentStats stats;
   const int64_t interval = -10000;
+#ifdef FOXHOLLOW_AURORA_GX
+  if (sAuroraFrameOpen) {
+    aurora_end_frame();
+    sAuroraFrameOpen = 0;
+  }
+#endif
 
   do {
     xsdk_present_stats(&stats);
@@ -244,15 +272,35 @@ void VIWaitForRetrace(void) {
     }
     fhGXCompleteFrame();
   }
-  if (sRetraceCount % 600 == 0) {
-    xsdk_log_write("vi: retrace %u heartbeat heap-peak=%u KiB arena-used=%u KiB flips=%u missed=%u",
-                   (unsigned)sRetraceCount, (unsigned)(sHeapPeakBytes / 1024u),
-                   (unsigned)((sArenaLo - sArena) / 1024u), (unsigned)stats.flips, (unsigned)stats.missed);
 #ifdef FOXHOLLOW_AURORA_GX
-    aurora_capture_frame("game:\\frame.ppm");
-    xsdk_log_write("vi: aurora frame capture requested");
-#endif
+  if (sRetraceCount % 600 == 0) {
+    static char sCapturePath[64];
+    (void)snprintf(sCapturePath, sizeof(sCapturePath), "game:\\frame_%u.ppm", (unsigned)sRetraceCount);
+    aurora_capture_frame(sCapturePath);
+    xsdk_log_write("vi: aurora frame capture requested: %s", sCapturePath);
   }
+#endif
+  if (sRetraceCount % 600 == 0) {
+    xsdk_log_write("vi: retrace %u heartbeat heap-peak=%u KiB arena-used=%u KiB flips=%u missed=%u audio-cb=%u "
+                   "dma %d dma-addr %08X stream-state %u peak %u mean %d",
+                   (unsigned)sRetraceCount, (unsigned)(sHeapPeakBytes / 1024u),
+                   (unsigned)((sArenaLo - sArena) / 1024u), (unsigned)stats.flips, (unsigned)stats.missed,
+                   (unsigned)sAudioCallbacks, sAIDmaEnabled, (unsigned)sAIDmaStartAddr,
+                   (unsigned)sAIStreamPlayState, (unsigned)sAudioPeak,
+                   sAudioWindowCallbacks ? (int)(sAudioSum / (int64_t)(sAudioWindowCallbacks * FH_XAUDIO_FRAME_SAMPLES))
+                                         : 0);
+    sAudioPeak = 0;
+    sAudioSum = 0;
+    sAudioWindowCallbacks = 0;
+  }
+#ifdef FOXHOLLOW_AURORA_GX
+  while (!aurora_begin_frame()) {
+    const int64_t delay = -10000;
+    fhPollGuideExit();
+    (void)KeDelayExecutionThread(0, 0, &delay);
+  }
+  sAuroraFrameOpen = 1;
+#endif
   fhAutosaveUpdate();
 }
 u32 VIGetRetraceCount(void) { return sRetraceCount; }
@@ -425,8 +473,18 @@ static void fhAIDmaMix(float* frame) {
         return;
       }
       refills++;
+      const uintptr_t prevAddr = sAIDmaStartAddr;
+      const u32 prevLength = sAIDmaLength;
       sAIDmaCallback();
       if (!sAIDmaEnabled) {
+        return;
+      }
+      if (sAIDmaStartAddr == prevAddr && sAIDmaLength == prevLength) {
+        static u32 sUnderruns;
+        if (++sUnderruns <= 8 || sUnderruns % 600 == 0) {
+          xsdk_log_write("audio: DMA underrun %u (callback refilled nothing, addr %08X len %u)",
+                         (unsigned)sUnderruns, (unsigned)sAIDmaStartAddr, (unsigned)sAIDmaLength);
+        }
         return;
       }
       sAIDmaActiveAddr = sAIDmaStartAddr;

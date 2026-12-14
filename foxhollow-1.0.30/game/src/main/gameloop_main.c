@@ -993,8 +993,19 @@ void init(void)
     }
     mmSetFreeDelay(delay);
     testAndSet_onlyUseHeap3(1);
+#ifdef __XSDK__
+    fhGameBootDiag("init-vsblack-pre");
+#endif
     videoBlackScreenForFrames(5);
+#ifdef __XSDK__
+    fhGameBootDiag("init-vsblack-post");
+    fhGameBootDiag("init-errhandlers-pre");
+#endif
     errDisplayInstallHandlers();
+#ifdef __XSDK__
+    fhGameBootDiag("init-errhandlers-post");
+    fhGameBootDiag("init-textures-pre");
+#endif
     loadTextureFiles();
 #ifdef __XSDK__
     fhGameBootDiag("init-textures-loaded");

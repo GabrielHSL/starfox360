@@ -24,6 +24,10 @@
 #include "main/pi_data_file.h"
 #include "main/pi_flush.h"
 #include "main/pi_dolphin_texture.h"
+#ifdef __XSDK__
+#include <stdio.h>
+void fhGameBootDiag(const char* phase);
+#endif
 #include "main/dll/FRONT/n_options.h"
 #include "dolphin/os/OSResetSW.h"
 #include "dolphin/gx/GXCull.h"
@@ -375,10 +379,60 @@ void waitNextFrame(void) {
         OSReport(sThreadStateAttrSuspendFormat, gVideoWaitThread->state, gVideoWaitThread->attr,
                  gVideoWaitThread->suspend);
     }
+#ifdef __XSDK__
+    {
+        extern u16 gLastDrawSyncToken;
+        extern u8 gFrameBufferFlipped;
+        extern u8 gFlipTokenHeldForDisplayedFb;
+        static u32 sWaitLog;
+        sWaitLog++;
+        if (sWaitLog <= 12 || (sWaitLog % 120) == 0) {
+            char buf[192];
+            snprintf(buf, sizeof(buf),
+                     "waitnext n=%u flipq=%d flipped=%d held=%d sync=%d last=%d brk=%d stall=%d disp=%p fb0=%p fb1=%p",
+                     (unsigned)sWaitLog, (int)Queue_GetCount(&gVideoFlipQueue), (int)gFrameBufferFlipped,
+                     (int)gFlipTokenHeldForDisplayedFb, (int)GXReadDrawSync(), (int)gLastDrawSyncToken,
+                     (int)gGxBreakPtEnabled, (int)gGpuStallRetraceCount, displayFrameBuffer, externalFrameBuffer0,
+                     externalFrameBuffer1);
+            fhGameBootDiag(buf);
+        }
+    }
+#endif
+#ifdef __XSDK__
+    if ((u32)Queue_GetCount(&gVideoFlipQueue) > 1) {
+        void* watchdogTok[3];
+        u32 waited = 0;
+        const u32 start = VIGetRetraceCount();
+        gGpuStallRetraceCount = 0;
+        while ((u32)Queue_GetCount(&gVideoFlipQueue) > 1 && (u32)(VIGetRetraceCount() - start) < 600) {
+            VIWaitForRetrace();
+            waited++;
+        }
+        if ((u32)Queue_GetCount(&gVideoFlipQueue) > 1) {
+            extern u8 gFrameBufferFlipped;
+            extern u8 gFlipTokenHeldForDisplayedFb;
+            Queue_Pop(&gVideoFlipQueue, watchdogTok);
+            gFrameBufferFlipped = 0;
+            gFlipTokenHeldForDisplayedFb = 0;
+            gGpuStallRetraceCount = 0;
+            if (Queue_IsEmpty(&gVideoFlipQueue) != 0) {
+                GXDisableBreakPt();
+                gGxBreakPtEnabled = 0;
+            } else {
+                Queue_Peek(&gVideoFlipQueue, watchdogTok);
+                GXEnableBreakPt(watchdogTok[0]);
+                gGxBreakPtEnabled = 1;
+            }
+            fhGameBootDiag("waitnext-watchdog-drain");
+        }
+        (void)waited;
+    }
+#else
     if ((u32)Queue_GetCount(&gVideoFlipQueue) > 1) {
         gGpuStallRetraceCount = 0;
         OSSleepThread((OSThreadQueue*)&gVideoFlipWaitQueue);
     }
+#endif
     OSRestoreInterrupts(lvl);
     Camera_ApplyFullViewport();
     GXInvalidateVtxCache();

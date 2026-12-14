@@ -10,6 +10,15 @@ static u32 sPendingDrawSyncCount;
 static GXDrawSyncCallback sDrawSyncCallback;
 static GXBreakPtCallback sBreakPtCallback;
 static int sBreakPtEnabled;
+#ifdef FOXHOLLOW_AURORA_GX
+GXDrawSyncCallback GXSetDrawSyncCallback(GXDrawSyncCallback cb);
+static volatile int sAuroraSyncPending;
+static int sAuroraBridgeRegistered;
+static void fhAuroraDrawSyncBridge(u16 token) {
+    (void)token;
+    sAuroraSyncPending++;
+}
+#endif
 
 #ifndef FOXHOLLOW_AURORA_GX
 void GXSetDrawSync(u16 token) {
@@ -24,6 +33,15 @@ void GXSetDrawSync(u16 token) {
 #endif
 
 void fhGXCompleteFrame(void) {
+#ifdef FOXHOLLOW_AURORA_GX
+  if (sAuroraSyncPending > 0) {
+    sAuroraSyncPending--;
+    if (sBreakPtEnabled && sBreakPtCallback) {
+      sBreakPtCallback();
+    }
+  }
+  return;
+#endif
   if (sPendingDrawSyncCount == 0) {
     return;
   }
@@ -45,6 +63,12 @@ u16 GXReadDrawSync(void) { return sDrawSyncToken; }
 GXBreakPtCallback GXSetBreakPtCallback(GXBreakPtCallback cb) {
   GXBreakPtCallback prev = sBreakPtCallback;
   sBreakPtCallback = cb;
+#ifdef FOXHOLLOW_AURORA_GX
+  if (cb != NULL && !sAuroraBridgeRegistered) {
+    GXSetDrawSyncCallback(fhAuroraDrawSyncBridge);
+    sAuroraBridgeRegistered = 1;
+  }
+#endif
   return prev;
 }
 
