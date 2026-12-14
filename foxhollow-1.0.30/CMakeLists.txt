@@ -191,6 +191,9 @@ if (XSDK)
     target_include_directories(foxhollow PRIVATE port/include extern/aurora/include)
     target_compile_definitions(foxhollow PRIVATE FOXHOLLOW_VERSION="${PROJECT_VERSION}")
     target_link_libraries(foxhollow PRIVATE foxhollow_port game)
+    if (FOXHOLLOW_AURORA_GX)
+        target_include_directories(foxhollow BEFORE PRIVATE "${FOXHOLLOW_AURORA_XENON_DIR}/include")
+    endif ()
     set_property(TARGET foxhollow APPEND PROPERTY LINK_DEPENDS
             "${XSDK_ROOT}/build/libxsdk.a" "${XSDK_ROOT}/src/xsdk.ld")
     add_custom_command(TARGET foxhollow POST_BUILD
