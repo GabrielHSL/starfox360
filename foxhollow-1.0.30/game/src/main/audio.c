@@ -690,13 +690,22 @@ int audioInit(void) {
 #endif
         gAudioPendingLoadFlags |= AUDIO_LOAD_S_POOL;
         gAudioStarfoxSPoolDataHandle = loadFileByPathAsync("/audio/starfoxs.poo", NULL, 0, poolDataSLoadedCallback);
+#ifdef __XSDK__
+        fhGameBootDiag("audio-loadS-pool");
+#endif
         gAudioPendingLoadFlags |= AUDIO_LOAD_S_PROJECT;
         gAudioStarfoxSProjectDataHandle =
             loadFileByPathAsync("/audio/starfoxs.pro", NULL, 0, projectDataSLoadedCallback);
+#ifdef __XSDK__
+        fhGameBootDiag("audio-loadS-pro");
+#endif
         gAudioPendingLoadFlags |= AUDIO_LOAD_S_SAMPLE_DIR;
         gAudioStarfoxSSampleDirectoryHandle =
             loadFileByPathAsync("/audio/starfoxs.sdi", NULL, 0, sampleDirectorySLoadedCallback);
         testAndSet_onlyUseHeap3(0);
+#ifdef __XSDK__
+        fhGameBootDiag("audio-loadS-sdi");
+#endif
         gAudioPendingLoadFlags |= AUDIO_LOAD_S_SAMPLE_BUF;
         gAudioStarfoxSSampleBufferHandle =
             loadFileByPathAsync("/audio/starfoxs.sam", NULL, 0, sampleBufferSLoadedCallback);
