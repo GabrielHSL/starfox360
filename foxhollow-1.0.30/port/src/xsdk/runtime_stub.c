@@ -29,6 +29,17 @@ u32 fhGXAuroraSyncConsumed(void);
 static int sAuroraFrameOpen;
 static int sAuroraFrameRetraces;
 enum { FH_AURORA_FRAME_MAX_RETRACES = 30 };
+static u64 sAuroraEndTotalNs;
+static u64 sAuroraEndMaxNs;
+static u64 sAuroraBeginTotalNs;
+static u64 sAuroraBeginMaxNs;
+static u32 sAuroraPresents;
+static u32 sAuroraForcedPresents;
+static u64 fhNowNs(void) {
+  uint64_t now = 0;
+  KeQuerySystemTime(&now);
+  return (u64)(now * 100ull);
+}
 #endif
 
 #define FH_ARENA_BYTES (128u * 1024u * 1024u)
@@ -292,6 +303,20 @@ void VIWaitForRetrace(void) {
     sAudioPeak = 0;
     sAudioSum = 0;
     sAudioWindowCallbacks = 0;
+#ifdef FOXHOLLOW_AURORA_GX
+    xsdk_log_write("vi: aurora presents=%u forced=%u end avg=%u us max=%u us begin avg=%u us max=%u us",
+                   (unsigned)sAuroraPresents, (unsigned)sAuroraForcedPresents,
+                   (unsigned)(sAuroraPresents ? sAuroraEndTotalNs / sAuroraPresents / 1000u : 0u),
+                   (unsigned)(sAuroraEndMaxNs / 1000u),
+                   (unsigned)(sAuroraPresents ? sAuroraBeginTotalNs / sAuroraPresents / 1000u : 0u),
+                   (unsigned)(sAuroraBeginMaxNs / 1000u));
+    sAuroraPresents = 0;
+    sAuroraForcedPresents = 0;
+    sAuroraEndTotalNs = 0;
+    sAuroraEndMaxNs = 0;
+    sAuroraBeginTotalNs = 0;
+    sAuroraBeginMaxNs = 0;
+#endif
   }
 #ifdef FOXHOLLOW_AURORA_GX
   const int completed = fhGXAuroraSyncConsumed() != syncAtEntry;
@@ -302,16 +327,34 @@ void VIWaitForRetrace(void) {
     if (!completed) {
       xsdk_log_write("vi: aurora frame force-present after %d retraces without draw-sync",
                      sAuroraFrameRetraces);
+      sAuroraForcedPresents++;
     }
-    aurora_end_frame();
+    {
+      const u64 t0 = fhNowNs();
+      aurora_end_frame();
+      const u64 dt = fhNowNs() - t0;
+      sAuroraEndTotalNs += dt;
+      if (dt > sAuroraEndMaxNs) {
+        sAuroraEndMaxNs = dt;
+      }
+      sAuroraPresents++;
+    }
     sAuroraFrameOpen = 0;
     sAuroraFrameRetraces = 0;
   }
   if (!sAuroraFrameOpen) {
+    const u64 t0 = fhNowNs();
     while (!aurora_begin_frame()) {
       const int64_t delay = -10000;
       fhPollGuideExit();
       (void)KeDelayExecutionThread(0, 0, &delay);
+    }
+    {
+      const u64 dt = fhNowNs() - t0;
+      sAuroraBeginTotalNs += dt;
+      if (dt > sAuroraBeginMaxNs) {
+        sAuroraBeginMaxNs = dt;
+      }
     }
     sAuroraFrameOpen = 1;
   }
