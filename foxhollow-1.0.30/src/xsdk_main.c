@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <sys/stat.h>
 
 #include <dolphin/dvd.h>
@@ -155,6 +156,8 @@ int main(int argc, char** argv) {
   config.mem2Size = 24 * 1024 * 1024;
   config.logCallback = auroraLogForward;
   config.logLevel = LOG_DEBUG;
+  config.pipelineJobs = 1;
+  setenv("AURORA_TEX_PRECONVERT", "0", 1);
   xsdk_log_write("bringup: calling aurora_initialize");
   AuroraInfo auroraInfo = aurora_initialize(argc, argv, &config);
   gpuStatus = (NTSTATUS)0;

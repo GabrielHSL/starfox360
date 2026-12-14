@@ -21,6 +21,9 @@
 volatile OSHeapHandle __OSCurrHeap = -1;
 
 void fhGXCompleteFrame(void);
+#ifdef FOXHOLLOW_AURORA_GX
+void aurora_capture_frame(const char* path);
+#endif
 
 #define FH_ARENA_BYTES (128u * 1024u * 1024u)
 static u8* sArena;
@@ -245,6 +248,10 @@ void VIWaitForRetrace(void) {
     xsdk_log_write("vi: retrace %u heartbeat heap-peak=%u KiB arena-used=%u KiB flips=%u missed=%u",
                    (unsigned)sRetraceCount, (unsigned)(sHeapPeakBytes / 1024u),
                    (unsigned)((sArenaLo - sArena) / 1024u), (unsigned)stats.flips, (unsigned)stats.missed);
+#ifdef FOXHOLLOW_AURORA_GX
+    aurora_capture_frame("game:\\frame.ppm");
+    xsdk_log_write("vi: aurora frame capture requested");
+#endif
   }
   fhAutosaveUpdate();
 }
