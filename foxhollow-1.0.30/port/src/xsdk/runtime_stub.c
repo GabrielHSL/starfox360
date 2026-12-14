@@ -35,6 +35,10 @@ static u64 sAuroraBeginTotalNs;
 static u64 sAuroraBeginMaxNs;
 static u32 sAuroraPresents;
 static u32 sAuroraForcedPresents;
+extern unsigned long long aurora_gpu_take_busy_ns(void) __attribute__((weak));
+extern unsigned long long aurora_render_take_busy_ns(void) __attribute__((weak));
+extern unsigned long long aurora_fifo_take_busy_ns(void) __attribute__((weak));
+extern unsigned long long aurora_vulkan4xenon_take_acquire_ns(void) __attribute__((weak));
 static u64 fhNowNs(void) {
   uint64_t now = 0;
   KeQuerySystemTime(&now);
@@ -310,6 +314,15 @@ void VIWaitForRetrace(void) {
                    (unsigned)(sAuroraEndMaxNs / 1000u),
                    (unsigned)(sAuroraPresents ? sAuroraBeginTotalNs / sAuroraPresents / 1000u : 0u),
                    (unsigned)(sAuroraBeginMaxNs / 1000u));
+    if (aurora_gpu_take_busy_ns && aurora_render_take_busy_ns && aurora_fifo_take_busy_ns &&
+        aurora_vulkan4xenon_take_acquire_ns) {
+      const u32 per = sAuroraPresents ? sAuroraPresents : 1u;
+      xsdk_log_write("vi: aurora busy gpu=%u us render=%u us fifo=%u us acquire=%u us per present",
+                     (unsigned)(aurora_gpu_take_busy_ns() / per / 1000ull),
+                     (unsigned)(aurora_render_take_busy_ns() / per / 1000ull),
+                     (unsigned)(aurora_fifo_take_busy_ns() / per / 1000ull),
+                     (unsigned)(aurora_vulkan4xenon_take_acquire_ns() / per / 1000ull));
+    }
     sAuroraPresents = 0;
     sAuroraForcedPresents = 0;
     sAuroraEndTotalNs = 0;
