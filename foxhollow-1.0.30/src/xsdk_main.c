@@ -24,6 +24,18 @@
 
 int gameMain(int argc, char** argv);
 
+#ifdef FOXHOLLOW_AURORA_GX
+static void auroraLogForward(AuroraLogLevel level, const char* module, const char* message, unsigned int len) {
+  char buf[384];
+  unsigned int n = len < sizeof(buf) - 1 ? len : sizeof(buf) - 1;
+  for (unsigned int i = 0; i < n; i++) {
+    buf[i] = message[i];
+  }
+  buf[n] = '\0';
+  xsdk_log_write("aurora[%d] %s: %s", (int)level, module != NULL ? module : "?", buf);
+}
+#endif
+
 static void probe_disc(const char* path) {
   struct stat info;
   unsigned char header[0x60];
@@ -141,6 +153,9 @@ int main(int argc, char** argv) {
   config.desiredBackend = BACKEND_AUTO;
   config.mem1Size = 92 * 1024 * 1024;
   config.mem2Size = 24 * 1024 * 1024;
+  config.logCallback = auroraLogForward;
+  config.logLevel = LOG_DEBUG;
+  xsdk_log_write("bringup: calling aurora_initialize");
   AuroraInfo auroraInfo = aurora_initialize(argc, argv, &config);
   gpuStatus = (NTSTATUS)0;
   presentStatus = (NTSTATUS)0;
