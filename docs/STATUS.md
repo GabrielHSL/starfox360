@@ -1,6 +1,6 @@
 # Estado Atual do Projeto (`starfox360`)
 
-- **Última atualização:** 2026-12-14
+- **Última atualização:** 2026-12-14 (sessão encerrada com a alpha53 pronta para teste físico).
 - **Marco atual:** Marco 4 (nova operação GX) — spike de migração aurora-xenon/vulkan4xenon iniciado.
 - **Próxima ação (Marco 4C):** alpha53 gerada (zip `2ac4c701…`, XEX `e06fca80…`): reverte as cadências de log da alpha52 (que expuseram a corrida do flip e deram tela preta a ~2 fps) e estende a sonda de textura para 4 texturas por formato (a alpha52 achou uma RGBA8 decodificando só em G). Se a alpha53 voltar ao comportamento da alpha51, o próximo lote é a correção da cadeia de flip (token monotônico vs `gLastDrawSyncToken+1` em `pi_dolphin.c:4218`).
 - **Ritmo de builds (decisão 2026-12-14, após alpha30):** fim do incremental 1-fix-1-build. Atacar várias frentes do subsistema corrente no host (auditorias/guards/integração), commitar o lote com log separado por frente no DEVLOG, e só então gerar build única p/ teste físico. `[dbg]` em refs mantido até a 1ª imagem; reverter ao final.
