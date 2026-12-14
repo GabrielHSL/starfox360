@@ -13,7 +13,11 @@ static int sBreakPtEnabled;
 #ifdef FOXHOLLOW_AURORA_GX
 GXDrawSyncCallback GXSetDrawSyncCallback(GXDrawSyncCallback cb);
 static volatile int sAuroraSyncPending;
+static volatile u32 sAuroraSyncConsumed;
 static int sAuroraBridgeRegistered;
+u32 fhGXAuroraSyncConsumed(void) {
+    return sAuroraSyncConsumed;
+}
 static void fhAuroraDrawSyncBridge(u16 token) {
     (void)token;
     sAuroraSyncPending++;
@@ -36,6 +40,7 @@ void fhGXCompleteFrame(void) {
 #ifdef FOXHOLLOW_AURORA_GX
   if (sAuroraSyncPending > 0) {
     sAuroraSyncPending--;
+    sAuroraSyncConsumed++;
     if (sBreakPtEnabled && sBreakPtCallback) {
       sBreakPtCallback();
     }

@@ -25,7 +25,10 @@ void fhGXCompleteFrame(void);
 void aurora_capture_frame(const char* path);
 int aurora_begin_frame(void);
 void aurora_end_frame(void);
+u32 fhGXAuroraSyncConsumed(void);
 static int sAuroraFrameOpen;
+static int sAuroraFrameRetraces;
+enum { FH_AURORA_FRAME_MAX_RETRACES = 30 };
 #endif
 
 #define FH_ARENA_BYTES (128u * 1024u * 1024u)
@@ -247,10 +250,7 @@ void VIWaitForRetrace(void) {
   XsdkPresentStats stats;
   const int64_t interval = -10000;
 #ifdef FOXHOLLOW_AURORA_GX
-  if (sAuroraFrameOpen) {
-    aurora_end_frame();
-    sAuroraFrameOpen = 0;
-  }
+  const u32 syncAtEntry = fhGXAuroraSyncConsumed();
 #endif
 
   do {
@@ -294,12 +294,27 @@ void VIWaitForRetrace(void) {
     sAudioWindowCallbacks = 0;
   }
 #ifdef FOXHOLLOW_AURORA_GX
-  while (!aurora_begin_frame()) {
-    const int64_t delay = -10000;
-    fhPollGuideExit();
-    (void)KeDelayExecutionThread(0, 0, &delay);
+  const int completed = fhGXAuroraSyncConsumed() != syncAtEntry;
+  if (sAuroraFrameOpen) {
+    sAuroraFrameRetraces++;
   }
-  sAuroraFrameOpen = 1;
+  if (sAuroraFrameOpen && (completed || sAuroraFrameRetraces >= FH_AURORA_FRAME_MAX_RETRACES)) {
+    if (!completed) {
+      xsdk_log_write("vi: aurora frame force-present after %d retraces without draw-sync",
+                     sAuroraFrameRetraces);
+    }
+    aurora_end_frame();
+    sAuroraFrameOpen = 0;
+    sAuroraFrameRetraces = 0;
+  }
+  if (!sAuroraFrameOpen) {
+    while (!aurora_begin_frame()) {
+      const int64_t delay = -10000;
+      fhPollGuideExit();
+      (void)KeDelayExecutionThread(0, 0, &delay);
+    }
+    sAuroraFrameOpen = 1;
+  }
 #endif
   fhAutosaveUpdate();
 }
