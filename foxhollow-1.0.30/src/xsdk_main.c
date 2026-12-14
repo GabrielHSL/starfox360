@@ -9,6 +9,9 @@
 #include <xsdk/thread.h>
 #include <xsdk/gpu.h>
 #include <xsdk/present.h>
+#ifdef FOXHOLLOW_AURORA_GX
+#include <aurora/aurora.h>
+#endif
 #include "xsdk_gx_pm4_demo.h"
 #include "xsdk_gx_vertex_stream.h"
 #include "xsdk_gx_texture.h"
@@ -134,9 +137,14 @@ int main(int argc, char** argv) {
   haveDisc = probe_dvd();
 
 #ifdef FOXHOLLOW_AURORA_GX
-  gpuStatus = (NTSTATUS)0xC0000001;
-  presentStatus = gpuStatus;
-  xsdk_log_write("bringup: aurora-xenon GX, vulkan4xenon owns gpu/present");
+  AuroraConfig config = {0};
+  config.desiredBackend = BACKEND_AUTO;
+  config.mem1Size = 92 * 1024 * 1024;
+  config.mem2Size = 24 * 1024 * 1024;
+  AuroraInfo auroraInfo = aurora_initialize(argc, argv, &config);
+  gpuStatus = (NTSTATUS)0;
+  presentStatus = (NTSTATUS)0;
+  xsdk_log_write("bringup: aurora-xenon initialized backend=%d window=%p", (int)auroraInfo.backend, auroraInfo.window);
 #else
   gpuStatus = xsdk_gpu_open();
   if (!NT_SUCCESS(gpuStatus)) {
