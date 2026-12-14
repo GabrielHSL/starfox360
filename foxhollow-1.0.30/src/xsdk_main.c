@@ -163,6 +163,11 @@ int main(int argc, char** argv) {
   gpuStatus = (NTSTATUS)0;
   presentStatus = (NTSTATUS)0;
   xsdk_log_write("bringup: aurora-xenon initialized backend=%d window=%p", (int)auroraInfo.backend, auroraInfo.window);
+#ifdef FOXHOLLOW_AURORA_NULL
+  gpuStatus = xsdk_gpu_open();
+  presentStatus = NT_SUCCESS(gpuStatus) ? xsdk_present_open(XSDK_DISPLAY_720P, 2, 1, &width, &height) : (NTSTATUS)0;
+  xsdk_log_write("bringup: null backend, present opened for retrace ticks %ux%u", (unsigned)width, (unsigned)height);
+#endif
 #else
   gpuStatus = xsdk_gpu_open();
   if (!NT_SUCCESS(gpuStatus)) {
