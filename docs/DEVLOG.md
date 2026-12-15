@@ -325,3 +325,11 @@
 
 
 
+
+## [2026-12-15] Organização da documentação, README e .gitignore
+- **Objetivo:** estruturar a documentação do repositório e o `.gitignore`.
+- **Feito:**
+  - `README.md` na raiz: visão do projeto, requisitos, build, execução, estrutura e links.
+  - `docs/README.md`: índice e ordem de leitura (AGENTS -> STATUS -> guias -> DEVLOG).
+  - `.gitignore` ampliado: `compile_commands.json`, `.clangd/`, arquivos de patch/temporários, capturas `.ppm` e arquivos compactados.
+- **Sem mudança de código:** nenhum arquivo do `foxhollow-1.0.30` foi alterado.

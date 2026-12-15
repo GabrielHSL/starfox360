@@ -8,6 +8,7 @@
 - **Build XSDK:** `cd foxhollow-1.0.30 && cmake -S . -B build-xsdk-xen -DCMAKE_TOOLCHAIN_FILE=$HOME/tools/x360-sdk-xen/cmake/xsdk.cmake && cmake --build build-xsdk-xen` (fallback openpak: `build-xsdk` + `FH_BUILD_DIR=build-xsdk XSDK_DIR=$HOME/tools/x360-sdk tools/xsdk_linkcheck.sh`)
 - **Validação:** PM4 vs SDK xen e linkcheck passam (XEX 4,1 MB, `SFAX`); **build Aurora integrada passa** (`build-xsdk-aurora`, XEX 14,5 MB md5 `0e03886f…`, pacote alpha19 validado, 3410 arquivos); pacote alpha47 validado (3410 arquivos, XEX md5 `60333d94…`, zip md5 `5f6b8937…` após corrigir a pasta aninhada do zip); pacote alpha53 validado (3410 arquivos, XEX md5 `e06fca80…`, zip md5 `2ac4c701…`); XEX openpak alpha18 intacto (`build-xsdk`, md5 `8329a00d…`). Imagem no hardware: pendente (4C).
 - **Legenda:** `[x]` concluída; `[~]` parcial; `[ ]` pendente; `[→]` adiada, com motivo. Histórico detalhado em `docs/DEVLOG.md`. Logs físicos em `foxhollow-1.0.30/Builds/logs/alpha<N>/`.
+- **Documentação (2026-12-15):** `README.md` na raiz e índice em `docs/README.md`; `.gitignore` ampliado. Nenhum código alterado.
 
 ## Marco 1 — CMake + Build Base `[x]`
 - Ramo `if (XSDK)` antecipado; configure sem rede; `.xex` via empacotamento próprio com `--title-id` (desde alpha-05).

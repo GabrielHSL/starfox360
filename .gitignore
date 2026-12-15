@@ -29,6 +29,19 @@ __pycache__/
 foxhollow_cache/
 .mcp.json
 
+# Tooling, temporários e arquivos de patch
+compile_commands.json
+.clangd/
+*.orig
+*.rej
+*.bak
+*.tmp
+*.ppm
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+
 # IDEs e temporários
 .vscode/
 .idea/
