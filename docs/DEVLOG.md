@@ -333,3 +333,10 @@
   - `docs/README.md`: índice e ordem de leitura (AGENTS -> STATUS -> guias -> DEVLOG).
   - `.gitignore` ampliado: `compile_commands.json`, `.clangd/`, arquivos de patch/temporários, capturas `.ppm` e arquivos compactados.
 - **Sem mudança de código:** nenhum arquivo do `foxhollow-1.0.30` foi alterado.
+
+## [2026-12-15] Renomeação do upstream e limpeza de documentação
+- `foxhollow-1.0.30` renomeado para `foxhollow`.
+- Removidos os markdown de documentação do upstream: `AGENTS.md`, `CHANGELOG.md`, `CLAUDE.md` e `README.md` da raiz, além dos README de `extern/aurora` e `extern/borealis`.
+- Mantidos `LICENSE` (CC0) e os `.txt` técnicos: `game/VENDORED.txt` (origem SFA-Decomp), `game/src/dlls/dlls.txt` (mapa de DLLs) e `port/compiling.txt` (TUs que compilam no clang).
+- Entradas antigas deste DEVLOG mantêm o nome antigo, por serem históricas.
+- Builds existentes em `foxhollow/build-*` e `foxhollow/Builds` precisam ser reconfigurados: o `CMakeCache.txt` aponta para o caminho antigo.

@@ -10,7 +10,7 @@
 - Em C/C++: o compilador define `__XSDK__` e compila com `-mcpu=cell -fno-pic` (PowerPC Big-Endian) e `-static -nostdlib -T .../src/xsdk.ld` linkando `libxsdk.a`, `-lstdc++`, `-lc`, `-lm`, `-lgcc`.
 - Headers do SDK ativo ficam em `~/tools/x360-sdk-xen/include` (incluindo `xsdk/`, `sys/`, `netinet/`, `arpa/`, `poll.h`, `netdb.h`).
 
-## 3. Arquitetura real do foxhollow-1.0.30 e o que adaptar para XSDK
+## 3. Arquitetura real do foxhollow e o que adaptar para XSDK
 - **Descompilação (`game/src/`, `game/include/`, `port/compiling.txt`):** Código C (`-std=gnu11 -fsigned-char -fcommon`) para `VERSION_GSAE01` / `BUILD_VERSION=0`. Evite reescrever a lógica do jogo; mantenha-a coesa com `port/include/foxhollow_compat.h`.
 - **Endianness (`port/include/foxhollow_compat.h`, `port/src/game_endian.c`):** GameCube e Xbox 360 são ambos PowerPC Big-Endian. Quando `defined(__XSDK__)` (ou Big-Endian), rotinas de swap entre formato Big-Endian do jogo/disco e CPU devem ser neutralizadas/identidade para não inverter dados já em Big-Endian.
 - **Áudio (`extern/musyx`, `port/src/musyx_output.c`):** O FoxHollow usa MusyX com `MUSYX_ENABLE_SDL=OFF` disponível no `CMakeLists.txt`. Conecte a saída PCM em `port/src/musyx_output.c` à API de áudio exposta em `~/tools/x360-sdk-xen/include/xsdk/`.

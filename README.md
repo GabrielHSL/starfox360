@@ -27,7 +27,7 @@ e Xbox 360 são ambos PowerPC big-endian, o que simplifica a ordem de bytes.
 ## Build
 
 ```sh
-cd foxhollow-1.0.30
+cd foxhollow
 cmake -S . -B build-xsdk-xen \
   -DCMAKE_TOOLCHAIN_FILE=$HOME/tools/x360-sdk-xen/cmake/xsdk.cmake
 cmake --build build-xsdk-xen
@@ -51,7 +51,7 @@ console (Aurora/FSD). O log do título fica em `game:\default.log`.
 ```
 AGENTS.md              regras de trabalho (lidas por todos os agentes)
 docs/                  documentação: guias, STATUS (curto) e DEVLOG (histórico)
-foxhollow-1.0.30/      upstream FoxHollow + adaptações do port para XSDK
+foxhollow/      upstream FoxHollow + adaptações do port para XSDK
 refs/                  projetos de referência (não versionado)
 scripts/               utilitários (ex.: build_errors.sh)
 ```
@@ -67,4 +67,4 @@ A ISO e as referências não são versionadas.
 
 ## Licença
 
-FoxHollow 1.0.30: CC0 1.0 (`foxhollow-1.0.30/LICENSE`).
+FoxHollow 1.0.30: CC0 1.0 (`foxhollow/LICENSE`).
