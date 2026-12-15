@@ -340,3 +340,9 @@
 - Mantidos `LICENSE` (CC0) e os `.txt` técnicos: `game/VENDORED.txt` (origem SFA-Decomp), `game/src/dlls/dlls.txt` (mapa de DLLs) e `port/compiling.txt` (TUs que compilam no clang).
 - Entradas antigas deste DEVLOG mantêm o nome antigo, por serem históricas.
 - Builds existentes em `foxhollow/build-*` e `foxhollow/Builds` precisam ser reconfigurados: o `CMakeCache.txt` aponta para o caminho antigo.
+
+## [2026-12-15] Renomeação da pasta do jogo para sfa-xenon
+- `foxhollow` -> `sfa-xenon`: FoxHollow é o kit de referência (`foxhollow-x360-claude-kit`), não o código do jogo.
+- Caminhos atualizados em `AGENTS.md`, `README.md` e `docs/STATUS.md`.
+- Identificadores do upstream preservados: `foxhollow_compat.h`, `foxhollow_port`, `FOXHOLLOW_AURORA_GX`, `game:\foxhollow.cfg`.
+- Builds em `sfa-xenon/build-*` e `sfa-xenon/Builds` seguem precisando de reconfiguração.
