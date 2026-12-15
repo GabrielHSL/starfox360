@@ -346,3 +346,7 @@
 - Caminhos atualizados em `AGENTS.md`, `README.md` e `docs/STATUS.md`.
 - Identificadores do upstream preservados: `foxhollow_compat.h`, `foxhollow_port`, `FOXHOLLOW_AURORA_GX`, `game:\foxhollow.cfg`.
 - Builds em `sfa-xenon/build-*` e `sfa-xenon/Builds` seguem precisando de reconfiguração.
+
+## [2026-12-15] Reconfiguração das builds e limpeza do versionamento
+- Caminho antigo corrigido nos três build dirs (`build-xsdk`, `build-xsdk-xen`, `build-xsdk-aurora`) e `cmake -S . -B` reexecutado: configuração e geração OK, sem rebuild.
+- `.opencode/` e `PROMPT_INICIAL_OPENCODE.txt` passam a ser ignorados e saíram do versionamento (arquivos mantidos no disco).

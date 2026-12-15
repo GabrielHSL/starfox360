@@ -51,7 +51,8 @@ compile_commands.json
 *.zip
 GEMINI.md
 .gemini/
-.opencode/memory.json
+.opencode/
+PROMPT_INICIAL_OPENCODE.txt
 
 # Projetos de referencia para analise (NUNCA versionar)
 /refs/
